@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Hazard</title>
+  <!-- Four squares, each of them repeats every 12 meters: main and second color on top, accent and dark parts below. -->
+  <defs>
+    <clipPath id="square"><rect width="512" height="512"/></clipPath>
+  </defs>
+  <g id="main" clip-path="url(#square)">
+    <rect width="512" height="512" fill="#f7bd04"/>
+    <path d="M0 118H512M0 128H512" stroke="#232427" stroke-width="3.5" fill="none"/><path d="M356 128V512M356 0V118" stroke="#d79f00" stroke-width="3" fill="none"/><path d="M0 430H512" stroke="#d79f00" stroke-width="3" fill="none"/><path d="M100 330l24 24-24 24" fill="none" stroke="#232427" stroke-width="7" opacity="0.9"/><path d="M122 330l24 24-24 24" fill="none" stroke="#232427" stroke-width="7" opacity="0.9"/><path d="M144 330l24 24-24 24" fill="none" stroke="#232427" stroke-width="7" opacity="0.9"/><path d="M396 60h70v26h-70zM410 200h16v60h-16zM434 200h16v60h-16zM458 200h16v60h-16z" fill="#232427"/>
+  </g>
+  <g id="second" transform="translate(512 0)" clip-path="url(#square)">
+    <rect width="512" height="512" fill="#26272b"/>
+    <path d="M0 64H512M0 320H512" stroke="#f7bd04" stroke-width="4" fill="none"/><path d="M190 0V512" stroke="#37393f" stroke-width="5" fill="none"/>
+  </g>
+  <g id="accent" transform="translate(0 512)" clip-path="url(#square)">
+    <rect width="512" height="512" fill="#f7bd04"/>
+    <path d="M0 0L64 0L-448 512L-512 512Z" fill="#1c1d20"/><path d="M128 0L192 0L-320 512L-384 512Z" fill="#1c1d20"/><path d="M256 0L320 0L-192 512L-256 512Z" fill="#1c1d20"/><path d="M384 0L448 0L-64 512L-128 512Z" fill="#1c1d20"/><path d="M512 0L576 0L64 512L0 512Z" fill="#1c1d20"/><path d="M640 0L704 0L192 512L128 512Z" fill="#1c1d20"/><path d="M768 0L832 0L320 512L256 512Z" fill="#1c1d20"/><path d="M896 0L960 0L448 512L384 512Z" fill="#1c1d20"/>
+  </g>
+  <g id="dark" transform="translate(512 512)" clip-path="url(#square)">
+    <rect width="512" height="512" fill="#1c1d20"/>
+    <path d="M0 256H512M256 0V512" stroke="#2b2d32" stroke-width="5" fill="none"/>
+  </g>
+</svg>

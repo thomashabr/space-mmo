@@ -1,0 +1,108 @@
+/* Enemies: small arrows above everybody, a frame and a label for the target */
+
+.foe {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.foe__drawing {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  overflow: visible;
+}
+
+.foe__arrow {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.foe__arrow-plate {
+  stroke: var(--shade);
+  stroke-width: 5px;
+}
+
+.foe__arrow-line {
+  stroke: var(--hot);
+  stroke-width: 2px;
+}
+
+.foe__corners {
+  stroke: var(--hot);
+  stroke-width: 2px;
+}
+
+.foe__lock {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.is-locked .foe__lock {
+  stroke: var(--hot);
+  stroke-width: 3.5px;
+}
+
+.foe__corners,
+.foe__label {
+  display: none;
+}
+
+.is-target .foe__corners {
+  display: block;
+}
+
+.is-target .foe__label {
+  display: grid;
+}
+
+.is-target .foe__arrow {
+  display: none;
+}
+
+.foe__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  gap: 4px;
+}
+
+.foe__title {
+  display: flex;
+  gap: 0.4em;
+  align-items: baseline;
+  margin-bottom: 1px;
+  font-size: calc(var(--title) * 0.86);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.foe__name {
+  font-weight: var(--name-weight);
+  font-stretch: var(--name-stretch);
+}
+
+.foe__level {
+  color: var(--soft);
+}
+
+.foe__distance {
+  padding-left: 0.8em;
+  margin-left: auto;
+  font-size: var(--small);
+  color: var(--soft);
+}
+
+.foe__shield {
+  height: calc(var(--bar) * 0.6);
+  color: var(--shield);
+}
+
+.foe__hull {
+  height: calc(var(--bar) * 1.05);
+  color: var(--hot);
+}

@@ -1,0 +1,484 @@
+/* The map lies over the real system, so it consists of little more than lines and names. */
+
+.map {
+  --quest: #ffd27a;
+  --ours: #8fd0ff;
+  position: fixed;
+  inset: 0;
+  font-size: clamp(13px, 1.7vh, 16px);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+
+.is-map .map {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Lines and names belong to one point of view. They vanish at once when it moves and appear when it has come to rest. */
+.map__lines,
+.pin {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.is-map-ready .map__lines,
+.is-map-ready .pin {
+  visibility: inherit;
+  opacity: 1;
+  transition: opacity 0.4s;
+}
+
+.map__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* Lines fade out behind the words of the card. */
+  mask-image: radial-gradient(26vw 48vh at calc(100% - 14vw) calc(100% - 20vh), transparent 72%, #000);
+}
+
+.map__lines path {
+  fill: none;
+}
+
+.map__orbits {
+  stroke: rgb(248 243 232 / 0.3);
+  stroke-width: 1px;
+}
+
+.map__course {
+  stroke: var(--bone);
+  stroke-width: 2px;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  animation: march 1.1s linear infinite;
+}
+
+.map__head {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 3.4vh);
+  left: calc(env(safe-area-inset-left) + 3vw);
+  display: grid;
+  gap: 0.6vh;
+  justify-items: start;
+}
+
+.map__title {
+  margin: 0;
+  font-size: clamp(30px, min(8.4vh, 11vw), 84px);
+  font-weight: 640;
+  font-stretch: 122%;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.pin {
+  --size: 14px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  color: var(--bone);
+  background: none;
+  border: 0;
+}
+
+.pin[hidden] {
+  display: none;
+}
+
+.pin:focus-visible {
+  outline: none;
+}
+
+/* The whole disc of the planet reacts, not only its name. */
+.pin__ring {
+  position: absolute;
+  inset: calc(var(--size) * -1);
+  width: calc(var(--size) * 2);
+  height: calc(var(--size) * 2);
+  border: 1.5px solid rgb(248 243 232 / 0.55);
+  border-radius: 50%;
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s;
+}
+
+.pin__ring::after {
+  position: absolute;
+  inset: -14px;
+  content: '';
+}
+
+.pin__words {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 1px;
+  justify-items: start;
+  white-space: nowrap;
+  text-shadow: 0 0 6px rgb(0 0 0 / 0.8);
+}
+
+.pin[data-side='left'] .pin__words {
+  justify-items: end;
+}
+
+.pin[data-side='below'] .pin__words,
+.pin[data-side='above'] .pin__words {
+  justify-items: center;
+}
+
+.pin__name {
+  font-size: clamp(14px, 2vh, 19px);
+  font-weight: 560;
+  font-stretch: 112%;
+}
+
+.pin__tags {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  color: rgb(248 243 232 / 0.82);
+}
+
+.pin__quest {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.pin__quest path {
+  fill: var(--quest);
+}
+
+.pin__station {
+  width: 20px;
+  height: 20px;
+}
+
+.pin__giant {
+  color: var(--hot);
+}
+
+.pin[aria-pressed='true'] .pin__ring {
+  border-color: var(--bone);
+  border-width: 2.5px;
+  transform: scale(1.12);
+}
+
+@media (hover: hover) {
+  .pin:hover .pin__ring {
+    border-color: var(--bone);
+    transform: scale(1.08);
+  }
+}
+
+.pin:focus-visible .pin__ring {
+  outline: 2px solid var(--bone);
+  outline-offset: 3px;
+}
+
+.map__card {
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + 3vw);
+  bottom: calc(env(safe-area-inset-bottom) + 4.5vh);
+  display: grid;
+  gap: 1.3vh;
+  width: clamp(230px, 25vw, 340px);
+}
+
+.map__name {
+  margin: 0;
+  font-size: clamp(24px, 4.6vh, 44px);
+  font-weight: 640;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.map__detail,
+.map__note {
+  margin: 0;
+}
+
+.map__note--quest {
+  color: var(--quest);
+}
+
+.map__note--giant {
+  color: var(--hot);
+}
+
+/* The price list of a station */
+
+.map__market {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  align-items: center;
+}
+
+.map__sign {
+  grid-row: 1 / 3;
+  align-self: start;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+}
+
+.map__prices {
+  display: flex;
+  gap: 4px 16px;
+  justify-content: space-between;
+  max-width: 30em;
+  margin: 0;
+}
+
+.map__prices div {
+  display: grid;
+}
+
+.map__prices dt {
+  color: var(--ore);
+}
+
+.map__prices dd {
+  order: -1;
+  margin: 0;
+  font-size: 1.35em;
+  font-weight: 560;
+  line-height: 1.1;
+}
+
+.map__prices .is-short dd::after {
+  display: inline-block;
+  margin-left: 0.22em;
+  vertical-align: 0.14em;
+  content: '';
+  border: 0.24em solid transparent;
+  border-top-width: 0;
+  border-bottom: 0.38em solid var(--ore);
+}
+
+.map__need {
+  margin: 0;
+  color: rgb(248 243 232 / 0.82);
+}
+
+.map__facts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.map__facts div {
+  display: flex;
+  gap: 1em;
+  justify-content: space-between;
+  padding-top: 4px;
+  border-top: 1px solid rgb(248 243 232 / 0.22);
+}
+
+.map__facts dt {
+  color: rgb(248 243 232 / 0.82);
+}
+
+.map__facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.map__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  align-items: center;
+  margin-top: 0.6vh;
+  white-space: nowrap;
+}
+
+.map__buttons:empty {
+  display: none;
+}
+
+.map__jump {
+  min-height: 50px;
+  padding: 0 30px;
+  font-size: 18px;
+  font-weight: 600;
+  font-stretch: 108%;
+  background: var(--cobalt);
+  border: 0;
+  border-radius: 999px;
+}
+
+.map__close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 3vh);
+  right: calc(env(safe-area-inset-right) + 3vw);
+}
+
+/* An upright window leaves no room beside the system, only below it. */
+@media (orientation: portrait) {
+  .map__lines {
+    mask-image: linear-gradient(to top, transparent 34%, #000 42%);
+  }
+
+  .map__card {
+    right: 24px;
+    left: 24px;
+    width: auto;
+  }
+}
+
+/* The galaxy is one bright picture, so its lines and names need more contrast. */
+.is-galaxy .pin__ring {
+  border-color: rgb(248 243 232 / 0.8);
+}
+
+.is-galaxy .pin.is-here .pin__ring {
+  background: rgb(248 243 232 / 0.28);
+}
+
+/* Black holes do not shine. This one is the only dark spot in the brightest part of the picture. */
+.pin--hole .pin__ring {
+  background: #000;
+  border-color: #ffb068;
+  box-shadow: 0 0 12px 2px rgb(255 140 60 / 0.55);
+}
+
+.is-galaxy .pin__words {
+  text-shadow:
+    0 0 4px rgb(0 0 0 / 0.95),
+    0 0 14px rgb(0 0 0 / 0.8);
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map__course {
+    animation: none;
+  }
+}
+
+/* Territory: whatever belongs to a side lies in its light. */
+.pin[data-owner='ours'] {
+  --owner: 143 208 255;
+}
+
+.pin[data-owner='theirs'] {
+  --owner: 255 77 41;
+}
+
+.pin[data-owner='ours']::before,
+.pin[data-owner='theirs']::before {
+  position: absolute;
+  inset: clamp(-150px, -17vh, -80px);
+  pointer-events: none;
+  content: '';
+  background: radial-gradient(closest-side, rgb(var(--owner) / 0.34), rgb(var(--owner) / 0.12) 55%, transparent);
+  border-radius: 50%;
+}
+
+.is-galaxy .pin[data-owner='ours'] .pin__ring,
+.is-galaxy .pin[data-owner='theirs'] .pin__ring {
+  border-color: rgb(var(--owner));
+}
+
+.pin__tags .maker-mark {
+  width: 24px;
+  color: rgb(var(--owner));
+}
+
+/* The front beats like a pulse, so it is found first. */
+.pin.is-front::after {
+  position: absolute;
+  inset: calc(var(--size) * -1);
+  pointer-events: none;
+  content: '';
+  border: 2px solid var(--quest);
+  border-radius: 50%;
+  animation: front 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.pin__battle,
+.map__blades {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  overflow: visible;
+}
+
+.battle-sign path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.map .battle-sign__plate {
+  stroke: rgb(5 6 10 / 0.7);
+  stroke-width: 6px;
+}
+
+.map .battle-sign__blades {
+  stroke: var(--quest);
+  stroke-width: 2.4px;
+}
+
+.map__battle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--quest);
+}
+
+.map__owner {
+  display: inline-flex;
+  gap: 0.5em;
+  align-items: center;
+}
+
+.map__owner .maker-mark {
+  width: 1.7em;
+}
+
+.map__owner--ours {
+  color: var(--ours);
+}
+
+.map__owner--theirs {
+  color: #ff8a6b;
+}
+
+@keyframes front {
+  from {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin.is-front::after {
+    opacity: 0.8;
+    animation: none;
+    transform: scale(1.5);
+  }
+}

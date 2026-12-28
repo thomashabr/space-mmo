@@ -1,0 +1,13 @@
+{
+  "name": "Space game (prototype)",
+  "short_name": "Space game",
+  "lang": "en",
+  "start_url": "/",
+  "display": "fullscreen",
+  "background_color": "#05060a",
+  "theme_color": "#05060a",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" }
+  ]
+}

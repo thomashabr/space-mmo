@@ -1,0 +1,125 @@
+/* Large and small words in the middle of the screen: announcements, advice and the name of the next stop. */
+
+/* Words */
+
+.banner {
+  position: absolute;
+  top: 19%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: 94vw;
+  text-align: center;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.45s;
+}
+
+.banner.is-shown {
+  opacity: 1;
+  transition-duration: 0.1s;
+}
+
+.banner__title {
+  font-size: clamp(34px, 8.5vh, 92px);
+  font-weight: var(--name-weight);
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* The word opens up like a shutter. */
+.is-shown .banner__title {
+  animation: unfold 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.banner__detail {
+  margin-top: 0.5em;
+  font-size: clamp(13px, 2vh, 19px);
+}
+
+/* One large word at a time. The corners of the target stay. */
+.hud:has(.banner.is-shown) .foe__label {
+  visibility: hidden;
+}
+
+.advice {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + var(--edge) + 4.2em);
+  left: 50%;
+  width: max-content;
+  max-width: 80vw;
+  margin: 0;
+  font-size: clamp(13px, 1.8vh, 17px);
+  text-align: center;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.25s;
+}
+
+.advice.is-shown {
+  opacity: 1;
+}
+
+/* Jump */
+
+.is-travelling .ring__speed {
+  opacity: 0;
+}
+
+.travel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 1.3vh;
+  justify-items: center;
+  font-size: clamp(13px, 1.9vh, 18px);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.travel.is-shown {
+  opacity: 1;
+}
+
+.travel__name {
+  font-size: clamp(20px, 5vh, 50px);
+  font-weight: var(--name-weight);
+  font-stretch: 76%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  transition: font-size 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.is-cruising > .travel__name {
+  font-size: clamp(34px, 9vh, 104px);
+}
+
+.travel__hint {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+}
+
+/* There is no way back from full speed. */
+.is-cruising > .travel__hint {
+  display: none;
+}
+
+.travel__bar {
+  width: calc(var(--r) * 1.25);
+  height: calc(var(--arc) * 0.75);
+  background: color-mix(in srgb, var(--ink) 26%, transparent);
+}
+
+.travel__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}

@@ -1,0 +1,444 @@
+/* The card of the hangar and the workshop share one place, only one of them is there at a time. */
+
+/* The one that comes is visible at once, otherwise the keyboard could not move into it. */
+.hangar__card {
+  transition: opacity 0.25s;
+}
+
+.is-workshop .hangar__home,
+.hangar:not(.is-workshop) .workshop {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.25s,
+    visibility 0s 0.25s;
+}
+
+/* A part as a dial: what one looks into in the middle, what it is good at around the rim. */
+
+.dial {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+
+.dial > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.dial path,
+.sector-sign path {
+  fill: none;
+  stroke: currentcolor;
+  vector-effect: non-scaling-stroke;
+}
+
+.dial .dial__plate {
+  fill: rgb(248 243 232 / 0.07);
+  stroke: none;
+  transition: fill 0.2s;
+}
+
+.dial__track {
+  stroke-width: 1.25px;
+  opacity: 0.42;
+}
+
+.dial__fill {
+  stroke-width: 4.5px;
+}
+
+.dial__lines {
+  stroke-width: 1.5px;
+}
+
+.dial__bold {
+  stroke-width: 4px;
+}
+
+.dial .dial__light {
+  fill: var(--light);
+  stroke: none;
+  filter: drop-shadow(0 0 5px var(--light));
+  fill-rule: evenodd;
+}
+
+.dial__swatch {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background-size: cover;
+}
+
+@media (hover: hover) {
+  button:hover .dial .dial__plate {
+    fill: rgb(248 243 232 / 0.18);
+  }
+}
+
+/* Workshop */
+
+.workshop {
+  /* Everything inside is measured by the width of the card, not of the screen. */
+  --room: min(100cqi, 580px);
+  container-type: inline-size;
+}
+
+.workshop > * {
+  width: var(--room);
+}
+
+.workshop__top {
+  display: flex;
+  gap: clamp(12px, 1.5vw, 22px);
+  align-items: center;
+  font-size: clamp(16px, 1.3vw, 19px);
+}
+
+.workshop__top .purse {
+  margin-left: auto;
+}
+
+.workshop__back {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.workshop__back svg {
+  width: 26px;
+}
+
+.workshop__arrow {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+}
+
+.workshop__tab {
+  min-height: 44px;
+  padding: 0;
+  color: rgb(248 243 232 / 0.72);
+  background: none;
+  border: 0;
+}
+
+.workshop__tab[aria-pressed='true'] {
+  font-weight: 640;
+  color: inherit;
+}
+
+.workshop__name {
+  margin: 0.12em 0 0 -0.045em;
+  font-size: clamp(38px, min(6.6vw, 13vh), 104px);
+  font-weight: 640;
+  font-stretch: 122%;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.workshop__detail {
+  margin: 0.65em 0 0;
+  font-size: clamp(15px, 1.3vw, 18px);
+  text-wrap: balance;
+}
+
+.shelf {
+  --largest: 104px;
+  --gap: clamp(7px, 1.4vw, 20px);
+  display: flex;
+  gap: var(--gap);
+  align-items: flex-start;
+  /* The height is that of the largest dials, so that nothing below jumps when somebody looks through the slots. */
+  min-height: calc(var(--largest) + 50px);
+  margin-top: clamp(8px, 3vh, 30px);
+}
+
+.shelf__part {
+  display: grid;
+  flex: none;
+  align-content: start;
+  justify-items: center;
+  padding: 0;
+  text-align: center;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+}
+
+/* Six coats get smaller dials than four guns, but they all fit in one row. */
+.shelf__part .dial {
+  width: min(var(--largest), (var(--room) - (var(--count) - 1) * var(--gap)) / var(--count));
+  margin-bottom: 8px;
+}
+
+.shelf__name {
+  font-size: 15px;
+  font-weight: 600;
+  font-stretch: 104%;
+}
+
+.shelf__state {
+  display: inline-flex;
+  gap: 0.3em;
+  align-items: baseline;
+  font-size: 14px;
+  color: rgb(248 243 232 / 0.76);
+  white-space: nowrap;
+}
+
+.shelf__part[aria-checked='true'] .dial__plate {
+  fill: var(--cobalt);
+}
+
+.workshop__deal {
+  display: flex;
+  gap: clamp(18px, 2.6vw, 40px);
+  align-items: center;
+  margin-top: clamp(14px, 3.6vh, 36px);
+}
+
+.workshop__facts {
+  flex: 1;
+}
+
+/* What the next rank takes. Whatever is still missing stands out. */
+.recipe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  min-height: 1lh;
+  margin: clamp(10px, 2.2vh, 20px) 0 0;
+  font-size: 15px;
+}
+
+.recipe:empty {
+  visibility: hidden;
+}
+
+.recipe__label {
+  color: rgb(248 243 232 / 0.72);
+}
+
+.traits {
+  display: grid;
+  gap: clamp(8px, 1.8vh, 16px);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.trait {
+  display: grid;
+  grid-template-columns: 22px 5.6em 1fr 3.4em;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+}
+
+.sector-sign {
+  width: 22px;
+}
+
+.sector-sign .dial__fill {
+  stroke-width: 3.5px;
+}
+
+.trait__bar {
+  position: relative;
+  height: 14px;
+}
+
+.trait__bar::before,
+.trait__fill,
+.trait__change,
+.trait__notch {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 5px;
+  content: '';
+  translate: 0 -50%;
+}
+
+.trait__bar::before {
+  width: 100%;
+  height: 1.25px;
+  background: currentcolor;
+  opacity: 0.4;
+}
+
+.trait__fill {
+  width: calc(min(var(--share), var(--now)) * 100%);
+  background: currentcolor;
+  transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* What would be gained or lost against the part on the ship. */
+.trait__change {
+  left: calc(min(var(--share), var(--now)) * 100%);
+  width: calc((max(var(--share), var(--now)) - min(var(--share), var(--now))) * 100%);
+  transition:
+    left 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.is-better .trait__change {
+  background: #8fd0ff;
+}
+
+.is-worse .trait__change {
+  height: 1.25px;
+  background: none;
+}
+
+.trait__notch {
+  left: calc(var(--now) * 100%);
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: currentcolor;
+}
+
+.trait__percent {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.is-better .trait__percent {
+  color: #8fd0ff;
+}
+
+.is-worse .trait__percent {
+  color: #ff9d80;
+}
+
+/* In a narrow card some sentences take two lines and some only one. The rest must not jump because of that. */
+@container (max-width: 560px) {
+  .workshop__detail {
+    min-height: 2lh;
+  }
+
+  .shelf__name,
+  .shelf__state {
+    font-stretch: 88%;
+  }
+}
+
+/* A phone on its side: everything has to fit into the height of a business card. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .workshop__top,
+  .workshop__detail {
+    font-size: 15px;
+  }
+
+  .workshop__tab,
+  .workshop__back {
+    height: 40px;
+    min-height: 0;
+  }
+
+  .workshop__name {
+    font-size: min(5.4vw, 11vh);
+  }
+
+  .workshop__detail {
+    margin-top: 0.3em;
+    line-height: 1.25;
+  }
+
+  .shelf {
+    --largest: min(17vh, 80px);
+    --gap: 12px;
+    min-height: calc(var(--largest) + 38px);
+  }
+
+  .shelf__part .dial {
+    margin-bottom: 2px;
+  }
+
+  .workshop__deal {
+    margin-top: 2.4vh;
+  }
+
+  .workshop .round-button {
+    width: 26vh;
+  }
+
+  .workshop .round-button__label {
+    font-size: 14px;
+    font-stretch: 94%;
+  }
+
+  .workshop .round-button__value {
+    --widest: 88%;
+    font-size: 16px;
+  }
+
+  .traits {
+    gap: 4px;
+  }
+
+  .recipe {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+}
+
+/* A phone held upright: the narrow cut of the typeface keeps six coats in one row. */
+@media (max-width: 600px) {
+  .shelf {
+    --largest: 76px;
+    --gap: 7px;
+    min-height: calc(var(--largest) + 44px);
+  }
+
+  .trait {
+    grid-template-columns: 1fr auto;
+    gap: 0 10px;
+  }
+
+  .trait .sector-sign {
+    display: none;
+  }
+
+  .trait__bar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px), (max-height: 480px) {
+  .shelf__name,
+  .shelf__state {
+    font-size: 13px;
+    font-stretch: 78%;
+  }
+}
+
+@media (orientation: portrait) {
+  .workshop {
+    align-items: center;
+  }
+
+  .workshop__name {
+    font-size: clamp(44px, 12vw, 96px);
+  }
+
+  .traits {
+    text-align: left;
+  }
+
+  .shelf {
+    justify-content: center;
+  }
+}

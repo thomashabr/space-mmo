@@ -1,0 +1,512 @@
+/* Look of the HUD. The first two blocks are design tokens, one set per ship maker. */
+
+.hud {
+  /* Vela: thin, precise, quiet */
+  --ink: #f8f3e8;
+  --shield: #b4e1ff;
+  --energy: #f8f3e8;
+  --hull: #f8f3e8;
+  --hot: #ff5a36;
+  /* The color of the current quest, used for nothing else. */
+  --quest: #ffd27a;
+  /* Everybody who means well. */
+  --friend: #8fd0ff;
+  /* Experience and the way to the next level. */
+  --growth: #c3ff86;
+  --shade: rgb(5 6 9 / 0.55);
+  --arc: 4.5px;
+  --hairline: 1.25px;
+  /* The filled part of a bar. */
+  --bar: clamp(2.5px, 0.42vh, 5px);
+  /* Length of a segment and of the gap between segments. */
+  --segments: none;
+  --name-stretch: 110%;
+  --name-weight: 570;
+  --digits-weight: 520;
+
+  /* Radius of the ring around the ship. The game keeps fitting it to the hull inside. */
+  --r: clamp(84px, min(26vh, 23vw), 250px);
+  /* Every size follows the smaller side of the window. */
+  --unit: min(1vh, 0.62vw);
+  --small: clamp(11.5px, calc(var(--unit) * 1.95), 24px);
+  --text: clamp(13px, calc(var(--unit) * 2.3), 28px);
+  --title: clamp(15px, calc(var(--unit) * 2.9), 36px);
+  --digits: clamp(19px, calc(var(--unit) * 4.1), 54px);
+  --edge: clamp(16px, calc(var(--unit) * 4), 52px);
+  --soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  --faint: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.hud[data-maker='mara'] {
+  /* Mara: heavy industry, thick segments, hazard yellow */
+  --ink: #ffd23c;
+  --shield: #ffd23c;
+  --energy: #ffffff;
+  --hull: #ff8a1f;
+  --hot: #ff3b1f;
+  --quest: #86ecff;
+  --friend: #ffffff;
+  --growth: #ffffff;
+  --shade: rgb(10 9 4 / 0.62);
+  --arc: 10px;
+  --hairline: 2px;
+  --bar: clamp(4px, 0.75vh, 9px);
+  --segments: 9px 3px;
+  --name-stretch: 68%;
+  --name-weight: 760;
+  --digits-weight: 780;
+}
+
+.hud {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: Archivo, sans-serif;
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  text-shadow:
+    0 0 2px var(--shade),
+    0 0 10px var(--shade);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.hud path,
+.hud circle {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.hud .is-hidden {
+  visibility: hidden;
+}
+
+/* A thin line with a thick one on it. Whatever it measures, the inner part grows from the left. */
+.bar {
+  display: block;
+  position: relative;
+  height: var(--bar);
+}
+
+.bar::before {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--hairline);
+  content: '';
+  background: var(--faint);
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  background: currentcolor;
+  transform-origin: 0 50%;
+}
+
+.key {
+  min-width: 1.9em;
+  padding: 0.15em 0.4em;
+  font: inherit;
+  font-weight: 640;
+  text-align: center;
+  border: 1.5px solid currentcolor;
+  border-radius: 4px;
+}
+
+/* Nothing of this helps on the way through the dark. */
+.is-dead .ring,
+.is-dead .sight,
+.is-dead .hairline,
+.is-dead .guide,
+.is-dead .friends,
+.is-cruising .ring,
+.is-cruising .sight,
+.is-cruising .hairline,
+.is-cruising .compass,
+.is-cruising .guns {
+  opacity: 0 !important;
+}
+
+/* Own ring */
+
+.ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transition: opacity 0.35s;
+}
+
+/* On the bridge the ring leans back, as if projected from the console onto the glass. */
+.ring__body {
+  position: absolute;
+  top: calc(var(--r) * -1.5);
+  left: calc(var(--r) * -1.5);
+  width: calc(var(--r) * 3);
+  height: calc(var(--r) * 3);
+  transform: perspective(calc(var(--r) * 4)) rotateX(calc(var(--seat, 0) * 26deg)) scale(calc(1 + var(--seat, 0) * 0.22));
+}
+
+.ring__drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ring__plate {
+  stroke: var(--shade);
+  stroke-width: calc(var(--arc) + 5px);
+}
+
+.ring__track,
+.ring__ends {
+  stroke: var(--ink);
+  stroke-width: var(--hairline);
+  opacity: 0.36;
+}
+
+.ring__ends {
+  opacity: 0.7;
+}
+
+.ring__fill {
+  stroke: var(--ink);
+  stroke-width: var(--arc);
+  stroke-dasharray: var(--segments);
+}
+
+.ring__fill--shield {
+  stroke: var(--shield);
+}
+
+.ring__fill--energy {
+  stroke: var(--energy);
+}
+
+.ring__plates {
+  stroke: var(--hull);
+  stroke-width: calc(var(--arc) * 0.72);
+}
+
+.ring__plates--lost {
+  opacity: 0.25;
+}
+
+.is-critical .ring__plates {
+  stroke: var(--hot);
+}
+
+.is-critical .ring__plates:not(.ring__plates--lost) {
+  animation: alarm 0.5s steps(2, jump-none) infinite;
+}
+
+.is-bare .ring__track--shield {
+  stroke: var(--hot);
+  opacity: 0.9;
+}
+
+.is-bare .ring__points {
+  color: var(--hot);
+}
+
+.is-exhausted .ring__fill--energy {
+  stroke: var(--hot);
+}
+
+.ring__fill--heat {
+  stroke: var(--hot);
+}
+
+/* Heat only appears where there is any. */
+.ring__track--heat,
+.ring__fill--heat {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.is-hot .ring__track--heat {
+  opacity: 0.42;
+}
+
+.is-hot .ring__fill--heat {
+  opacity: 1;
+}
+
+.ring__threat,
+.ring__wound {
+  stroke: var(--hot);
+  stroke-width: calc(var(--arc) + 1px);
+}
+
+.ring__wound {
+  stroke-width: calc(var(--arc) * 2.6);
+}
+
+/* Both numbers hang on the lower ends of their arcs. */
+.ring__points,
+.ring__speed {
+  position: absolute;
+  top: calc(50% + var(--r) * 0.72);
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.ring__points {
+  right: calc(50% + var(--r) * 0.89);
+  font-size: calc(var(--digits) * 0.64);
+  font-weight: var(--digits-weight);
+  color: var(--shield);
+}
+
+.ring__speed {
+  left: calc(50% + var(--r) * 0.89);
+  display: flex;
+  gap: 0.35em;
+  align-items: baseline;
+}
+
+.ring__digits {
+  font-size: var(--digits);
+  font-weight: var(--digits-weight);
+  letter-spacing: -0.02em;
+}
+
+.ring__unit {
+  color: var(--soft);
+}
+
+/* Gunsight */
+
+.sight,
+.lead,
+.hairline {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.sight__drawing {
+  position: absolute;
+  top: -40px;
+  left: -40px;
+  width: 80px;
+  height: 80px;
+}
+
+.sight__plate {
+  stroke: var(--shade);
+  stroke-width: 5px;
+}
+
+.sight__arcs {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.sight__hit {
+  opacity: 0;
+}
+
+.sight .sight__dot {
+  fill: var(--ink);
+}
+
+/* In front of a deposit the gunsight closes its claws and shows what is inside. */
+
+.sight__claws,
+.sight__drilled {
+  stroke: var(--ore, var(--ink));
+  stroke-width: 2px;
+  opacity: 0;
+  transform: scale(1.5);
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.15s;
+}
+
+.sight__drilled {
+  stroke-width: calc(var(--arc) + 0.5px);
+}
+
+.is-mining .sight__claws,
+.is-mining .sight__drilled {
+  opacity: 1;
+  transform: none;
+}
+
+.sight__ore {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  font-weight: var(--name-weight);
+  color: var(--ore, var(--ink));
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.15s;
+}
+
+.is-mining .sight__ore {
+  opacity: 1;
+}
+
+.is-on-target .sight__arcs {
+  stroke: var(--hot);
+}
+
+.sight.is-on-target .sight__dot {
+  fill: var(--hot);
+}
+
+.sight__hit {
+  stroke: var(--ink);
+  stroke-width: 2.5px;
+}
+
+.is-hitting .sight__hit {
+  opacity: 1;
+}
+
+.is-kill .sight__hit {
+  stroke: var(--hot);
+  stroke-width: 4px;
+}
+
+.lead::before {
+  position: absolute;
+  inset: -6px;
+  width: 12px;
+  height: 12px;
+  content: '';
+  border: 2px solid var(--hot);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--shade);
+}
+
+.hairline {
+  width: 1px;
+  height: var(--hairline);
+  background: var(--ink);
+  opacity: 0;
+  transform-origin: 0 50%;
+}
+
+.hairline--lead {
+  background: var(--hot);
+}
+
+.hud .money-sign__cut {
+  stroke-width: 1.25px;
+}
+
+/* Everything a pilot picks up has a sign of its own, in space, in the hold and in the workshop. */
+.goods-sign {
+  flex: none;
+  align-self: center;
+  width: 1.15em;
+  overflow: visible;
+}
+
+.goods-sign__lines {
+  fill: none;
+  stroke: var(--goods);
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+}
+
+/* Quest: the same diamond in space, on the card and on the map */
+
+.quest-sign__plate {
+  stroke: var(--shade);
+  stroke-width: 6px;
+}
+
+.quest-sign__shape {
+  stroke: var(--quest);
+  stroke-width: 2.5px;
+}
+
+.guide {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.guide__sign {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+}
+
+/* Out of sight the diamond gets a filled heart and stretches in the direction to turn. */
+.guide.is-off .guide__sign {
+  transform: scale(1.35, 0.8);
+}
+
+.guide.is-off .quest-sign__shape {
+  fill: var(--quest);
+}
+
+.guide__arm {
+  position: absolute;
+  transform: rotate(var(--back, 0deg));
+}
+
+.guide__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 1px;
+  white-space: nowrap;
+  transform: translate(18px, -50%);
+}
+
+.guide.is-left .guide__label {
+  text-align: right;
+  transform: translate(calc(-100% - 18px), -50%);
+}
+
+/* On an upright phone the ring reaches almost to the edges, so the words hang below the diamond. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .guide.is-off .guide__label {
+    justify-items: center;
+    transform: translate(-50%, 18px);
+  }
+}
+
+.guide.is-bare .guide__label {
+  visibility: hidden;
+}
+
+.guide__title {
+  font-weight: var(--name-weight);
+  color: var(--quest);
+}
+
+@keyframes unfold {
+  from {
+    font-stretch: 62%;
+    opacity: 0;
+  }
+}
+
+@keyframes alarm {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-shown .banner__title,
+  .is-critical .ring__plates:not(.ring__plates--lost) {
+    animation: none;
+  }
+}

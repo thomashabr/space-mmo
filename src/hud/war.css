@@ -1,0 +1,258 @@
+/* The battle for a system: the panel along the upper edge, the frame around the other flagship and the call to arms. */
+
+.battle-sign {
+  overflow: visible;
+}
+
+.battle-sign path {
+  fill: none;
+  stroke-linecap: square;
+}
+
+.battle-sign__plate {
+  stroke: rgb(5 6 9 / 0.6);
+  stroke-width: 6.5px;
+}
+
+.battle-sign__blades {
+  stroke: var(--quest, #ffd27a);
+  stroke-width: 2.6px;
+}
+
+.war {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--edge) * 1.05);
+  left: 50%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: clamp(12px, calc(var(--unit) * 5), 74px);
+  align-items: end;
+  width: min(60vw, 1440px);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.6s;
+}
+
+.war.is-shown {
+  opacity: 1;
+}
+
+/* A bright cloud behind them would swallow the thin lines. */
+.war::before {
+  position: absolute;
+  inset: -3em -4em -2.4em;
+  z-index: -1;
+  content: '';
+  background: radial-gradient(50% 50% at 50% 46%, var(--shade) 24%, transparent);
+}
+
+.war__side {
+  display: grid;
+  gap: calc(var(--unit) * 0.9);
+  padding-bottom: calc(var(--unit) * 1.2);
+}
+
+.war__words {
+  display: flex;
+  gap: 1em;
+  align-items: baseline;
+  justify-content: space-between;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.war__side--theirs .war__words {
+  flex-direction: row-reverse;
+}
+
+.war__name {
+  font-size: calc(var(--title) * 1.12);
+  font-weight: var(--name-weight);
+  font-stretch: var(--name-stretch);
+  color: var(--side);
+}
+
+.war__count {
+  display: flex;
+  gap: 0.3em;
+  align-items: baseline;
+  font-size: calc(var(--title) * 0.94);
+}
+
+.war__unit:empty {
+  display: none;
+}
+
+.war__side--ours {
+  --side: var(--shield);
+}
+
+.war__side--theirs {
+  --side: var(--hot);
+}
+
+.war__bar {
+  height: calc(var(--bar) * 1.6);
+  color: var(--side);
+}
+
+.war__bar::before {
+  bottom: calc(50% - var(--hairline) / 2);
+}
+
+.war__bar > i {
+  position: relative;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Both sides grow away from the clock. */
+.war__side--ours .war__bar > i {
+  transform-origin: 100% 50%;
+}
+
+.war__middle {
+  display: grid;
+  gap: 0.1em;
+  justify-items: center;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.war__title {
+  font-size: calc(var(--title) * 0.94);
+  font-weight: 520;
+  color: var(--quest);
+}
+
+.war__clock {
+  min-width: 2.9em;
+  font-size: calc(var(--digits) * 1.36);
+  font-weight: 470;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.is-breach .war__side--ours {
+  opacity: 0.6;
+}
+
+.has-war .compass,
+.has-war .quest {
+  opacity: 0;
+}
+
+.has-war .banner {
+  top: 23%;
+}
+
+.flagship .foe__label {
+  gap: 5px;
+}
+
+.flagship .foe__title {
+  font-size: var(--title);
+}
+
+.flagship__note {
+  overflow: hidden;
+  font-size: var(--small);
+  font-weight: 520;
+  color: var(--quest);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The call to arms below the quest */
+
+.front {
+  display: none;
+  gap: 0.6em;
+  align-items: center;
+  padding: 0;
+  margin-top: calc(var(--small) * 1.15);
+  font: inherit;
+  color: var(--ink);
+  text-shadow: inherit;
+  background: none;
+  border: 0;
+}
+
+.front.is-shown {
+  display: flex;
+}
+
+.front__sign {
+  flex: none;
+  width: 1.5em;
+  margin-left: -0.2em;
+}
+
+.has-war .front,
+.has-raid .front,
+.is-travelling .front {
+  visibility: hidden;
+}
+
+@media (pointer: coarse) {
+  .front {
+    min-height: 40px;
+    padding: 0 14px 0 10px;
+    margin-top: 8px;
+    pointer-events: auto;
+    background: rgb(5 6 9 / 0.42);
+    border: 1.5px solid color-mix(in srgb, var(--quest) 70%, transparent);
+    border-radius: 999px;
+  }
+
+  .front .key {
+    display: none;
+  }
+
+  .war {
+    top: calc(env(safe-area-inset-top) + 14px);
+    width: 47vw;
+  }
+
+  /* There is no room for the word, so a projector itself stands next to the number. */
+  .war__unit {
+    align-self: center;
+    width: 0.72em;
+    height: 0.72em;
+    overflow: hidden;
+    font-size: inherit;
+    color: transparent;
+    border: 0.14em solid var(--hot);
+    border-radius: 50%;
+  }
+
+  .is-open .war__unit {
+    background: var(--hot);
+  }
+
+  /* The words of the commanders take the corner of the quest. */
+  .has-war .quest,
+  .has-war .front {
+    display: none;
+  }
+
+  .has-war .mission {
+    top: calc(env(safe-area-inset-top) + 66px);
+  }
+
+  /* There is hardly any room between the thumbs, and the panel already says what this is. */
+  .flagship .foe__label {
+    display: none;
+  }
+}
+
+/* The buttons of an upright phone take the upper edge. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .war {
+    top: calc(env(safe-area-inset-top) + 74px);
+    width: calc(100vw - var(--edge) * 2);
+  }
+
+  .has-war .mission {
+    top: calc(env(safe-area-inset-top) + 150px);
+  }
+}

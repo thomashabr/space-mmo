@@ -1,0 +1,217 @@
+/* The Firebird: his emblem at the top of the screen and the warnings below it. */
+
+.raid {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 50%;
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.7s;
+}
+
+.raid.is-shown {
+  opacity: 1;
+}
+
+/* He is brighter than the words about him. */
+.raid::before {
+  position: absolute;
+  inset: -12% -34% -22%;
+  z-index: -1;
+  content: '';
+  background: radial-gradient(closest-side, rgb(5 6 9 / 0.62), rgb(5 6 9 / 0.4) 48%, transparent);
+}
+
+.raid__bird svg {
+  display: block;
+  height: clamp(84px, 17.5vh, 184px);
+  overflow: visible;
+}
+
+.hud .raid__feather {
+  fill: var(--ink);
+  opacity: 0.26;
+  transition:
+    fill 0.35s,
+    opacity 0.35s;
+}
+
+.hud .raid__feather.is-burning {
+  fill: var(--hot);
+  opacity: calc(0.35 + 0.65 * var(--glow, 1));
+}
+
+.hud .raid__body {
+  fill: var(--ink);
+  opacity: 0.5;
+}
+
+.raid__arm {
+  stroke: var(--ink);
+  stroke-width: var(--hairline);
+  opacity: 0.5;
+}
+
+/* An eye that has gone out leaves a hole. */
+.hud .raid__eye {
+  stroke: var(--ink);
+  stroke-width: var(--hairline);
+  opacity: 0.4;
+}
+
+.hud .raid__eye.is-burning {
+  fill: var(--ink);
+  stroke: none;
+  opacity: 1;
+}
+
+.hud .raid__eye.is-target {
+  stroke: var(--ink);
+  stroke-width: 6px;
+}
+
+.hud .raid__plate {
+  fill: var(--shade);
+  stroke: var(--ink);
+  stroke-width: var(--hairline);
+}
+
+.hud .raid__core {
+  fill: var(--ink);
+  opacity: 0.4;
+}
+
+.hud .is-open .raid__core {
+  fill: var(--hot);
+  opacity: 1;
+}
+
+.raid__hull {
+  stroke: var(--hot);
+  stroke-width: 4px;
+}
+
+.raid__title {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+}
+
+.raid__name {
+  font-weight: var(--name-weight);
+  font-stretch: var(--name-stretch);
+}
+
+.raid__level {
+  opacity: 0.75;
+}
+
+.raid__phases {
+  display: flex;
+  gap: 3px;
+  margin-left: 0.2em;
+}
+
+.raid__phase {
+  width: 15px;
+  height: 4px;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+.raid__phase.is-on {
+  background: var(--hot);
+}
+
+.raid__phase.is-over {
+  background: var(--ink);
+}
+
+.raid__call {
+  display: grid;
+  gap: 0.35em;
+  justify-items: center;
+  margin-top: 0.8vh;
+  font-size: clamp(17px, min(3.4vh, 5.4vw), 36px);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.raid__call.is-shown {
+  opacity: 1;
+  transition-duration: 0.06s;
+}
+
+.raid__words {
+  font-weight: var(--name-weight);
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.raid__call.is-shown .raid__words {
+  animation: unfold 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.raid__time {
+  display: block;
+  width: min(9em, 60vw);
+  height: calc(var(--arc) + 1px);
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+  visibility: hidden;
+}
+
+.is-counting .raid__time {
+  visibility: visible;
+}
+
+/* Runs out towards the middle, where the eyes of the pilot are. */
+.raid__left {
+  display: block;
+  height: 100%;
+  background: var(--hot);
+}
+
+/* Good news: safe for now, or a chance to strike. */
+[data-peril='shaded'] .raid__left,
+[data-peril='stunned'] .raid__left {
+  background: var(--shield);
+}
+
+.has-raid .banner {
+  top: 33%;
+}
+
+@media (max-height: 480px) {
+  .has-raid .banner {
+    top: 40%;
+  }
+}
+
+/* Upright there is no room beside the buttons. The emblem goes below them and says the same as the quest. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .raid {
+    top: calc(env(safe-area-inset-top) + 66px);
+  }
+
+  .raid__bird svg {
+    height: 104px;
+  }
+
+  .has-raid .quest {
+    display: none;
+  }
+
+  .has-raid .mission {
+    top: calc(env(safe-area-inset-top) + 206px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raid__call.is-shown .raid__words {
+    animation: none;
+  }
+}

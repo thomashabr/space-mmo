@@ -1,0 +1,279 @@
+/* The choice of a side: one half of the screen for each of them. */
+
+.enlist {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+
+.is-hangar.is-enlisting .enlist {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* The ship waits outside until somebody has decided. */
+.is-enlisting .hangar__card {
+  visibility: hidden;
+}
+
+.enlist__halves {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.enlist__side {
+  --side: #b4e1ff;
+  --wash: 14 30 48;
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  padding: clamp(64px, 11vh, 130px) clamp(18px, 5vw, 90px) clamp(70px, 11vh, 120px);
+  overflow: hidden;
+  background: radial-gradient(90% 70% at 50% 28%, rgb(var(--wash) / 0.86), rgb(5 6 10 / 0.94) 78%);
+  transition: filter 0.4s;
+}
+
+.enlist__side[data-side='mara'] {
+  --side: #ffd23c;
+  --wash: 46 26 8;
+  border-left: 1px solid rgb(248 243 232 / 0.16);
+}
+
+/* Whoever is being considered steps forward. */
+@media (hover: hover) {
+  .enlist__halves:has(.enlist__side:hover) .enlist__side:not(:hover) {
+    filter: brightness(0.62) saturate(0.7);
+  }
+}
+
+.enlist__face {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.enlist__face .hologram {
+  width: min(100%, 46vh, 34vw);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border-bottom: 0;
+  mask-image: linear-gradient(#000 66%, transparent 98%), linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+  mask-composite: intersect;
+}
+
+.enlist__words {
+  display: grid;
+  gap: clamp(8px, 1.5vh, 16px);
+  justify-items: start;
+  width: min(100%, 520px);
+}
+
+.enlist__name {
+  display: flex;
+  gap: 0.28em;
+  align-items: center;
+  margin: 0 0 0 -0.04em;
+  font-size: clamp(48px, min(9vw, 14vh), 132px);
+  font-weight: 640;
+  font-stretch: 122%;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  color: var(--side);
+}
+
+.enlist__name .maker-mark {
+  width: 0.72em;
+  margin-top: 0.12em;
+}
+
+.enlist__detail {
+  margin: 0;
+  font-size: clamp(16px, 1.5vw, 21px);
+  font-weight: 520;
+}
+
+.enlist__quote {
+  margin: 0;
+  font-size: clamp(14px, 1.2vw, 17px);
+  color: rgb(248 243 232 / 0.82);
+}
+
+.enlist__quote p {
+  margin: 0;
+}
+
+.enlist__quote p::before {
+  content: '\201C';
+}
+
+.enlist__quote p::after {
+  content: '\201D';
+}
+
+.enlist__quote cite {
+  font-style: normal;
+  color: var(--side);
+}
+
+.enlist__facts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: clamp(13px, 1.05vw, 15px);
+}
+
+.enlist__facts div {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: 1em;
+}
+
+.enlist__facts dt {
+  color: rgb(248 243 232 / 0.55);
+}
+
+.enlist__facts dd {
+  margin: 0;
+}
+
+.enlist__join {
+  min-height: 52px;
+  padding: 0 1.7em;
+  margin-top: 0.4em;
+  font-size: clamp(16px, 1.3vw, 19px);
+  font-weight: 620;
+  color: #05060a;
+  background: var(--side);
+  border: 0;
+  border-radius: 999px;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.enlist__join:hover {
+  transform: scale(1.04);
+}
+
+.enlist__join:active {
+  transform: scale(0.97);
+}
+
+.is-current .enlist__join {
+  background: none;
+  color: var(--side);
+  box-shadow: inset 0 0 0 2px var(--side);
+}
+
+.enlist__head,
+.enlist__foot {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 0 20px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.enlist__head {
+  top: calc(env(safe-area-inset-top) + clamp(18px, 3.6vh, 40px));
+}
+
+.enlist__title {
+  margin: 0;
+  font-size: clamp(18px, 1.9vw, 28px);
+  font-weight: 620;
+  font-stretch: 112%;
+}
+
+.enlist__foot {
+  bottom: calc(env(safe-area-inset-bottom) + clamp(12px, 2.4vh, 26px));
+}
+
+.enlist__note {
+  margin: 0;
+  font-size: 13px;
+  color: rgb(248 243 232 / 0.6);
+}
+
+.enlist__back {
+  pointer-events: auto;
+}
+
+/* A phone on its side has no height for a face above the words, so they stand next to each other. */
+@media (max-height: 520px) {
+  .enlist__side {
+    grid-template-rows: 1fr;
+    grid-template-columns: minmax(0, 34%) 1fr;
+    gap: 16px;
+    align-items: center;
+    padding: 46px 18px 40px;
+  }
+
+  .enlist__face .hologram {
+    width: 100%;
+  }
+
+  .enlist__quote,
+  .enlist__facts {
+    display: none;
+  }
+
+  .enlist__name {
+    font-size: 44px;
+  }
+
+  .enlist__join {
+    min-height: 44px;
+  }
+}
+
+/* An upright phone gets the sides above each other. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .enlist__halves {
+    grid-template-rows: 1fr 1fr;
+    grid-template-columns: 1fr;
+  }
+
+  .enlist__side {
+    grid-template-rows: 1fr;
+    grid-template-columns: 38% 1fr;
+    gap: 14px;
+    align-items: center;
+    padding: 20px 18px;
+  }
+
+  .enlist__side[data-side='vela'] {
+    padding-top: calc(env(safe-area-inset-top) + 60px);
+  }
+
+  .enlist__side[data-side='mara'] {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 56px);
+    border-top: 1px solid rgb(248 243 232 / 0.16);
+    border-left: 0;
+  }
+
+  .enlist__face .hologram {
+    width: 100%;
+  }
+
+  .enlist__name {
+    font-size: 52px;
+  }
+
+  .enlist__quote,
+  .enlist__facts {
+    display: none;
+  }
+}

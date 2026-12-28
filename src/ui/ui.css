@@ -1,0 +1,736 @@
+:root {
+  --bone: #f8f3e8;
+  --night: #05060a;
+  --cobalt: #2447ff;
+  --hot: #ff4d29;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--bone);
+  overscroll-behavior: none;
+  background: var(--night);
+  font-family: Archivo, sans-serif;
+  font-size: 16px;
+  line-height: 1.35;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: 4px;
+}
+
+.view {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+
+.is-flying .view {
+  cursor: crosshair;
+}
+
+/* Only the screen that belongs to the current state takes part in the page. */
+.hangar,
+.pause,
+.hud {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.is-hangar .hangar,
+.is-paused .pause,
+.is-flying .hud,
+.is-paused .hud {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Hangar */
+
+.hangar {
+  position: fixed;
+  inset: 0;
+  transition:
+    opacity 0.35s,
+    visibility 0.35s;
+}
+
+.hangar__stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  /* Distant planets would otherwise look like full stops between the words. */
+  background: linear-gradient(to left, rgb(5 6 10 / 0.97), rgb(5 6 10 / 0.93) 38%, rgb(5 6 10 / 0) 64%);
+}
+
+.hangar__stage:active {
+  cursor: grabbing;
+}
+
+.hangar__card {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(46vw, 640px);
+  padding: 4vh calc(env(safe-area-inset-right) + 4.5vw) 4vh 0;
+  pointer-events: none;
+}
+
+/* The name of the ship is as large as its column allows. */
+.hangar__home {
+  container-type: inline-size;
+}
+
+.hangar__card button {
+  pointer-events: auto;
+}
+
+.hangar__maker {
+  display: flex;
+  gap: 0.7em;
+  align-items: center;
+  margin: 0;
+  font-size: clamp(14px, 1.3vw, 19px);
+  font-weight: 560;
+  font-stretch: 118%;
+}
+
+button.hangar__maker {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.hangar__change {
+  font-size: 0.78em;
+  font-weight: 460;
+  font-stretch: 100%;
+  color: rgb(248 243 232 / 0.6);
+  transition: color 0.2s;
+}
+
+.hangar__maker:hover .hangar__change,
+.hangar__maker:focus-visible .hangar__change {
+  color: inherit;
+}
+
+.maker-mark {
+  width: 2.3em;
+  fill: currentcolor;
+}
+
+.hangar__name {
+  margin: 0.08em 0 0 -0.05em;
+  /* Large, but never wider than the column. The game says how many letters there are. */
+  font-size: min(clamp(54px, min(10.4vw, 21vh), 168px), calc(100cqi / (var(--letters, 8) * 0.635)));
+  font-weight: 640;
+  font-stretch: 122%;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
+
+.hangar__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  align-items: baseline;
+  margin-top: clamp(8px, 1.9vh, 15px);
+  font-size: clamp(16px, 1.5vw, 21px);
+}
+
+.hangar__role {
+  margin: 0;
+  color: rgb(248 243 232 / 0.86);
+}
+
+.purse {
+  display: inline-flex;
+  gap: 0.4em;
+  align-items: baseline;
+  margin: 0;
+  font-weight: 600;
+  font-stretch: 108%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A piece of something with its sign and how much of it there is. */
+.goods {
+  display: inline-flex;
+  gap: 0.35em;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goods.is-short {
+  color: #ff9d80;
+}
+
+.hangar__stock {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+}
+
+.hangar__stock:empty {
+  display: none;
+}
+
+.money-sign {
+  align-self: center;
+  width: 1em;
+  flex: none;
+}
+
+.money-sign__cut {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.price {
+  display: inline-flex;
+  gap: 0.3em;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+/* The line has to run under the sign of the currency as well. */
+.hangar__sell {
+  display: inline-flex;
+  gap: 0.35em;
+  padding: 6px 0 2px;
+  text-decoration: none;
+  border-bottom: 1px solid;
+}
+
+.hangar__sell[hidden] {
+  display: none;
+}
+
+/* What the ship is fitted with. Every dial opens its part of the workshop. */
+
+.fit {
+  display: flex;
+  gap: clamp(12px, 1.8vw, 28px);
+  margin-top: clamp(12px, 3.2vh, 32px);
+}
+
+.fit__slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  text-align: center;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+}
+
+.fit__slot .dial {
+  width: clamp(66px, min(8vw, 15vh), 112px);
+  margin-bottom: 7px;
+}
+
+.fit__label {
+  font-size: 14px;
+  color: rgb(248 243 232 / 0.72);
+}
+
+.fit__name {
+  font-size: 16px;
+  font-weight: 600;
+  font-stretch: 106%;
+}
+
+/* Something on this shelf can be bought right now. */
+.fit__offer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--cobalt);
+  border-radius: 50%;
+}
+
+.fit__offer .money-sign {
+  width: 15px;
+}
+
+.hangar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(20px, 3vw, 48px);
+  align-items: center;
+  margin-top: clamp(14px, 4.4vh, 46px);
+}
+
+.round-button {
+  position: relative;
+  flex: none;
+  width: clamp(112px, min(11.5vw, 24vh), 168px);
+  aspect-ratio: 1;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.round-button > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.round-button > svg path {
+  fill: none;
+  stroke: currentcolor;
+  vector-effect: non-scaling-stroke;
+}
+
+.round-button > svg .round-button__plate {
+  fill: var(--cobalt);
+  stroke: none;
+  transition: fill 0.2s;
+}
+
+.round-button__track {
+  stroke-width: 1.25px;
+  opacity: 0;
+}
+
+.round-button__progress,
+.round-button__sight {
+  stroke-width: 5px;
+}
+
+.round-button__words {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+}
+
+.round-button__label {
+  font-size: clamp(16px, 1.45vw, 21px);
+  font-weight: 600;
+  font-stretch: 108%;
+}
+
+/* The longer the number, the narrower the cut of the typeface, so that even a million fits into the circle. */
+.round-button__value {
+  --widest: 112%;
+  font-size: clamp(17px, 1.6vw, 23px);
+  font-weight: 640;
+  font-stretch: clamp(62%, var(--widest) - (var(--length) - 6) * 10%, var(--widest));
+}
+
+/* Not now: the button turns into a gauge of what is still missing. */
+.round-button[aria-disabled='true'] {
+  cursor: default;
+}
+
+.round-button[aria-disabled='true'] > svg .round-button__plate {
+  fill: rgb(248 243 232 / 0.08);
+}
+
+.round-button[aria-disabled='true'] .round-button__track {
+  opacity: 0.4;
+}
+
+.round-button[aria-disabled='true'] .round-button__sight {
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .round-button[aria-disabled='false']:hover > svg {
+    transform: rotate(90deg);
+  }
+
+  .round-button[aria-disabled='false']:hover > svg .round-button__plate {
+    fill: #3b5bff;
+  }
+}
+
+.round-button[aria-disabled='false']:active > svg {
+  transform: rotate(90deg) scale(0.95);
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 5px clamp(16px, 2vw, 30px);
+  margin: 0;
+  font-size: 14px;
+}
+
+.keys__row {
+  display: flex;
+  gap: 0.6em;
+  white-space: nowrap;
+}
+
+.keys dt {
+  font-weight: 640;
+}
+
+.keys dd {
+  margin: 0;
+  color: rgb(248 243 232 / 0.82);
+}
+
+.text-button {
+  padding: 10px 2px;
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  background: none;
+  border: 0;
+}
+
+.hangar__turn {
+  display: none;
+}
+
+.hangar__restart {
+  align-self: flex-start;
+  margin-top: clamp(4px, 2vh, 18px);
+}
+
+@media (pointer: coarse) {
+  .keys {
+    display: none;
+  }
+}
+
+/* A phone on its side has no height to spare, so the button moves next to the parts. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .hangar__card {
+    width: 54vw;
+    padding-block: 2vh;
+  }
+
+  .hangar__home {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: center;
+  }
+
+  .hangar__home > * {
+    grid-column: 1 / -1;
+  }
+
+  .hangar__home > .fit {
+    grid-column: 1;
+  }
+
+  .hangar__home > .hangar__actions {
+    grid-column: 2;
+  }
+
+  .hangar__name {
+    font-size: min(9.6vw, 17vh);
+  }
+
+  .hangar__restart {
+    justify-self: start;
+    margin-top: 0;
+  }
+
+  .fit__slot .dial {
+    width: min(18vh, 76px);
+    margin-bottom: 3px;
+  }
+
+  .fit__offer {
+    width: 22px;
+    height: 22px;
+  }
+
+  .fit__offer .money-sign {
+    width: 12px;
+  }
+
+  .round-button {
+    width: 28vh;
+  }
+
+  .keys {
+    display: none;
+  }
+}
+
+/* A phone held upright shows the hangar. Turning it takes off. */
+@media (orientation: portrait) {
+  .hangar__card {
+    top: auto;
+    left: 0;
+    align-items: center;
+    width: auto;
+    padding: 18vh 24px calc(env(safe-area-inset-bottom) + 3.5vh);
+    text-align: center;
+    background: linear-gradient(to top, rgb(5 6 10 / 0.94) 45%, rgb(5 6 10 / 0));
+  }
+
+  .hangar__stage {
+    background: none;
+  }
+
+  .hangar__name {
+    font-size: clamp(54px, 20vw, 150px);
+  }
+
+  .hangar__facts {
+    justify-content: center;
+  }
+
+  .fit__slot .dial {
+    width: clamp(66px, 11vw, 112px);
+  }
+
+  .hangar__actions {
+    flex-direction: column;
+  }
+
+  .hangar__restart {
+    align-self: center;
+  }
+}
+
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+  .hangar__actions {
+    display: none;
+  }
+
+  .hangar__turn {
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    margin-top: 4vh;
+  }
+}
+
+.hangar__hint {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  font-stretch: 108%;
+}
+
+.phone-icon {
+  width: 20px;
+  height: 36px;
+  border: 2px solid currentcolor;
+  border-radius: 5px;
+  animation: turn-phone 2.6s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+}
+
+/* Pause */
+
+.pause {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  background: rgb(5 6 10 / 0.74);
+  transition: opacity 0.2s;
+}
+
+/* The ring stays to show the chosen look, everything else would only get in the way of the menu. */
+.is-paused .foes,
+.is-paused .friends,
+.is-paused .offer,
+.is-paused .guide,
+.is-paused .giant,
+.is-paused .travel,
+.is-paused .mission,
+.is-paused .banner,
+.is-paused .advice,
+.is-paused .sight,
+.is-paused .lead,
+.is-paused .steer,
+.is-paused .hairline {
+  visibility: hidden;
+}
+
+.pause__card {
+  display: grid;
+  gap: clamp(12px, 3vh, 26px);
+  justify-items: start;
+  width: min(420px, 88vw);
+  padding: 20px 0;
+}
+
+.pause__title {
+  margin: 0;
+  font-size: clamp(38px, 11vh, 84px);
+  font-weight: 640;
+  font-stretch: 122%;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.pause__resume {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 18px;
+  font-weight: 600;
+  font-stretch: 108%;
+  background: var(--cobalt);
+  border: 0;
+  border-radius: 999px;
+}
+
+.pause__options {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+/* The money stands where it can be spent. */
+.pause__leave {
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
+}
+
+.choice {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.choice__options {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  background: rgb(248 243 232 / 0.12);
+  border-radius: 999px;
+}
+
+.choice__option {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 15px;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+}
+
+.choice__option[aria-checked='true'] {
+  color: var(--night);
+  background: var(--bone);
+}
+
+/* A phone on its side is wide but barely taller than a business card. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .pause__card {
+    grid-template-columns: auto 1fr;
+    column-gap: 9vw;
+    align-content: center;
+    width: min(700px, 88vw);
+  }
+
+  .pause__options {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    align-self: center;
+  }
+}
+
+/* Start-up */
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: var(--night);
+  transition:
+    opacity 0.7s,
+    visibility 0.7s;
+}
+
+.curtain.is-open {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.curtain strong {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.curtain p {
+  max-width: 44ch;
+  margin: 0;
+}
+
+@keyframes turn-phone {
+  0%,
+  25% {
+    transform: rotate(0);
+  }
+
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-icon {
+    transform: rotate(-90deg);
+    animation: none;
+  }
+
+  .round-button > svg {
+    transition: none;
+  }
+}

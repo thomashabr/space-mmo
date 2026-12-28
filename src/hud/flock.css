@@ -1,0 +1,369 @@
+/* The Flock: quiet marks around its ships and the board with the prices. */
+
+.flock-sign {
+  overflow: visible;
+}
+
+.flock-sign path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flock-sign__plate {
+  stroke: rgb(5 6 9 / 0.6);
+  stroke-width: 6px;
+}
+
+.flock-sign__wings {
+  stroke: var(--friend, #8fd0ff);
+  stroke-width: 2.25px;
+}
+
+.friend {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.friend__sign {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 20px;
+  height: 20px;
+}
+
+.friend__arrow {
+  top: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  opacity: 0.75;
+}
+
+.friend__arrow-line {
+  stroke: var(--friend);
+  stroke-width: 1.75px;
+}
+
+.friend__arm {
+  position: absolute;
+  transform: rotate(var(--back, 0deg));
+}
+
+.friend__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 1px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(17px, -50%);
+  transition: opacity 0.25s;
+}
+
+.friend.is-named .friend__label {
+  opacity: 1;
+}
+
+.friend.is-left .friend__label {
+  justify-items: end;
+  text-align: right;
+  transform: translate(calc(-100% - 17px), -50%);
+}
+
+.friend__name {
+  font-weight: var(--name-weight);
+  font-stretch: var(--name-stretch);
+}
+
+.friend__detail {
+  opacity: 0.82;
+}
+
+/* What is left of a ship matters only while somebody is taking it apart. */
+.friend__health {
+  display: none;
+  width: 74px;
+  height: 3px;
+  margin-top: 3px;
+  background: color-mix(in srgb, var(--hot) 32%, transparent);
+}
+
+.friend__health i {
+  display: block;
+  height: 100%;
+  background: var(--hot);
+  transform: scaleX(var(--left, 1));
+  transform-origin: 0 50%;
+}
+
+.friend.is-alarmed .friend__health {
+  display: block;
+}
+
+/* The danger is red, the ship in danger is not: nobody should take it for a pirate. */
+.friend.is-alarmed .friend__name {
+  color: var(--friend);
+}
+
+.friend.is-alarmed .friend__detail {
+  opacity: 1;
+}
+
+.friend.is-alarmed .flock-sign__wings {
+  stroke: var(--hot);
+  stroke-width: 3px;
+}
+
+/* A bird in danger beats its wings. */
+.friend.is-alarmed .friend__sign path {
+  animation: flap 0.34s ease-in-out infinite alternate;
+}
+
+.friend.is-alarmed .friend__sign {
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+}
+
+/* On the rim of the ring it stays upright like the words beside it. */
+.friend.is-off .friend__sign {
+  transform: rotate(var(--back));
+}
+
+/* On an upright phone the ring reaches almost to the edges, so the words hang below the sign. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .friend.is-off .friend__label {
+    justify-items: start;
+    width: min-content;
+    white-space: normal;
+    transform: translate(-20px, 18px);
+  }
+
+  .friend.is-off.is-left .friend__label {
+    justify-items: end;
+    transform: translate(calc(-100% + 20px), 18px);
+  }
+}
+
+/* On a phone on its side the radio is close, and it has just said the name. */
+@media (max-height: 480px) {
+  .friend.is-alarmed .friend__name {
+    display: none;
+  }
+}
+
+/* The board with the prices, written like the label on a crate */
+
+.offer {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  padding: 0;
+  font-family: inherit;
+  font-size: var(--small);
+  line-height: 1.3;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+  pointer-events: none;
+  visibility: hidden;
+  background: none;
+  border: 0;
+  opacity: 0;
+  transform: translateX(18px);
+  transition:
+    opacity 0.3s,
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.3s;
+}
+
+.offer.is-shown {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+.offer::before {
+  position: absolute;
+  inset: -40px -50px;
+  z-index: -1;
+  content: '';
+  background: radial-gradient(50% 50% at 50% 50%, var(--shade) 30%, transparent);
+}
+
+.offer__head {
+  display: flex;
+  gap: 0.45em;
+  align-items: center;
+}
+
+.offer__sign {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.offer__buyer {
+  font-size: calc(var(--title) * 0.94);
+  font-weight: var(--name-weight);
+  font-stretch: var(--name-stretch);
+}
+
+.offer__detail {
+  opacity: 0.85;
+}
+
+.offer__lines {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  column-gap: 1.1em;
+  margin-top: 0.55em;
+}
+
+.offer__line {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+
+.offer__ore {
+  font-weight: 600;
+  color: var(--ore);
+}
+
+.offer__count {
+  text-align: right;
+  opacity: 0.85;
+}
+
+.offer__value {
+  min-width: 3.2em;
+  font-weight: var(--digits-weight);
+  text-align: right;
+}
+
+/* The price somebody pays because they have run out of it */
+.is-short .offer__count::before {
+  display: inline-block;
+  margin-right: 0.4em;
+  content: '';
+  border: 0.32em solid transparent;
+  border-top-width: 0;
+  border-bottom: 0.5em solid var(--ore);
+}
+
+.offer__deal {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  padding-top: 0.55em;
+  margin-top: 0.45em;
+  border-top: var(--hairline) solid color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.offer__action {
+  font-weight: 600;
+}
+
+.offer__total {
+  display: inline-flex;
+  gap: 0.35em;
+  align-items: center;
+  margin-left: auto;
+}
+
+.offer__total .money-sign {
+  width: 1.15em;
+  height: 1.05em;
+}
+
+.offer__sum {
+  font-size: 1.2em;
+  font-weight: var(--digits-weight);
+}
+
+.offer.is-sold .offer__lines,
+.offer.is-sold .offer__detail,
+.offer.is-sold .key {
+  opacity: 0.35;
+}
+
+/* Thumbs press the deal itself. It lies below the small buttons and above the large ones. */
+@media (pointer: coarse) {
+  .offer {
+    min-width: 168px;
+  }
+
+  .offer.is-shown {
+    pointer-events: auto;
+  }
+
+  .offer.is-sold {
+    pointer-events: none;
+  }
+
+  .offer .key {
+    display: none;
+  }
+
+  .offer__deal {
+    min-height: 44px;
+    padding: 0 16px;
+    background: rgb(5 6 9 / 0.42);
+    border: 2px solid var(--friend);
+    border-radius: 999px;
+  }
+}
+
+/* A phone on its side has room for the deal only, in one row with the small buttons. */
+@media (pointer: coarse) and (max-height: 480px) {
+  .offer {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 14px);
+    right: calc(env(safe-area-inset-right) + 186px);
+    min-width: 0;
+  }
+
+  .offer__head,
+  .offer__detail,
+  .offer__lines {
+    display: none;
+  }
+
+  .offer__deal {
+    margin-top: 0;
+  }
+}
+
+/* On an upright phone the radio takes the whole width, so the deal waits below it. */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  .offer {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 210px);
+    right: calc(env(safe-area-inset-right) + var(--edge));
+  }
+
+  .offer__detail,
+  .offer__lines {
+    display: none;
+  }
+}
+
+@keyframes flap {
+  to {
+    transform: scaleY(-0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .friend.is-alarmed .friend__sign path {
+    animation: none;
+  }
+}

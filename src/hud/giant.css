@@ -1,0 +1,96 @@
+/* Giants */
+
+.giant {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 50%;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.5s;
+}
+
+.giant.is-shown {
+  opacity: 1;
+}
+
+.giant__plan svg {
+  display: block;
+  height: clamp(92px, 17vh, 176px);
+  overflow: visible;
+}
+
+.giant__hull {
+  opacity: 0.3;
+}
+
+.hud .giant__hull circle {
+  fill: var(--ink);
+}
+
+.hud .giant__cage circle {
+  stroke: var(--ink);
+  stroke-width: var(--hairline);
+  opacity: 0.16;
+}
+
+.giant__words {
+  display: flex;
+  gap: 0.6em;
+}
+
+.giant__name {
+  font-weight: var(--name-weight);
+  font-stretch: var(--name-stretch);
+}
+
+.giant__level {
+  opacity: 0.75;
+}
+
+.hud .part__dot {
+  fill: var(--ink);
+}
+
+.hud .part__plate {
+  fill: var(--shade);
+  stroke: var(--ink);
+  stroke-width: var(--hairline);
+}
+
+.part__hull {
+  stroke: var(--hot);
+  stroke-width: 3px;
+}
+
+.hud .part--cover .part__dot,
+.hud .part--heart .part__dot {
+  fill: var(--hot);
+}
+
+/* Covered by a field, the heart cannot be hurt yet. */
+.is-sealed .part--heart {
+  opacity: 0.5;
+}
+
+.part.is-target .part__plate {
+  stroke-width: 3px;
+}
+
+.hud .part--gun.is-target .part__dot {
+  fill: var(--hot);
+}
+
+.part.is-broken {
+  opacity: 0.35;
+}
+
+.hud .part.is-broken .part__dot {
+  fill: none;
+}
+
+.has-giant .banner {
+  top: 27%;
+}

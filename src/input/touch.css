@@ -1,0 +1,183 @@
+.touch {
+  position: fixed;
+  inset: 0;
+  display: none;
+  color: #f8f3e8;
+  pointer-events: none;
+  touch-action: none;
+}
+
+/* Laptops with a touch screen keep the mouse as their main pointer and stay clean. */
+@media (pointer: coarse) {
+  .is-flying .touch {
+    display: block;
+  }
+}
+
+.touch__zone {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch__zone--stick {
+  right: 56%;
+}
+
+.touch__zone--look {
+  left: 44%;
+}
+
+.touch__stick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.touch__stick.is-held {
+  opacity: 1;
+}
+
+.touch__stick::before {
+  position: absolute;
+  inset: -58px;
+  width: 116px;
+  height: 116px;
+  content: '';
+  border: 1.5px solid rgb(248 243 232 / 0.55);
+  border-radius: 50%;
+  background: rgb(5 6 9 / 0.22);
+}
+
+.touch__knob {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+  background: rgb(5 6 9 / 0.4);
+}
+
+.touch-button {
+  --size: 58px;
+  --right: 0px;
+  --bottom: 0px;
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + var(--right));
+  bottom: calc(env(safe-area-inset-bottom) + var(--bottom));
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  color: inherit;
+  pointer-events: auto;
+  touch-action: none;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  transition: transform 0.12s;
+}
+
+.touch-button svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.touch-button path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.touch-button .touch-button__plate {
+  fill: rgb(5 6 9 / 0.36);
+  stroke: none;
+}
+
+.touch-button .touch-button__track {
+  stroke-width: 1.25px;
+  opacity: 0.4;
+}
+
+.touch-button .touch-button__gauge {
+  stroke-width: 3px;
+}
+
+.touch-button.is-held {
+  transform: scale(0.93);
+}
+
+.touch-button.is-held .touch-button__plate {
+  fill: rgb(248 243 232 / 0.3);
+}
+
+.touch-button.is-spent {
+  color: rgb(248 243 232 / 0.55);
+}
+
+.touch-button.is-ready {
+  color: #ff4d29;
+}
+
+/* The small buttons sit on an arc around the big one, one thumb length away. */
+.touch-button--fire {
+  --size: 92px;
+  --right: 26px;
+  --bottom: 34px;
+}
+
+.touch-button--fire .touch-button__track {
+  stroke-width: 2.5px;
+  opacity: 0.9;
+}
+
+.touch-button--boost {
+  --size: 66px;
+  --right: 132px;
+  --bottom: 26px;
+}
+
+.touch-button--missile {
+  --right: 112px;
+  --bottom: 108px;
+}
+
+/* Appears only when there is somewhere to go. */
+.touch-button--jump {
+  --size: 54px;
+  --right: 86px;
+  --bottom: 174px;
+  color: #ffd27a;
+  visibility: hidden;
+}
+
+.touch-button--jump.is-offered {
+  visibility: visible;
+}
+
+.touch-button--camera,
+.touch-button--map,
+.touch-button--pause {
+  --size: 44px;
+  top: calc(env(safe-area-inset-top) + 14px);
+  bottom: auto;
+}
+
+.touch-button--pause {
+  --right: 18px;
+}
+
+.touch-button--map {
+  --right: 74px;
+}
+
+.touch-button--camera {
+  --right: 130px;
+}

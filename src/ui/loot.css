@@ -1,0 +1,146 @@
+/* What was inside the egg. One long movement: a spark opens into the part, then the name unfolds. */
+
+.loot {
+  --treasure: #ff9a35;
+  position: fixed;
+  top: 9vh;
+  left: 50%;
+  display: none;
+  justify-items: center;
+  width: max-content;
+  max-width: 92vw;
+  text-align: center;
+  text-shadow: 0 0 12px rgb(5 6 9 / 0.7);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.loot.is-shown {
+  display: grid;
+  /* The duration comes from the script, because everything else waits for it. */
+  animation: loot-stay both;
+}
+
+.loot::before {
+  position: absolute;
+  inset: -16% -30% -24%;
+  z-index: -1;
+  content: '';
+  background: radial-gradient(closest-side, rgb(5 6 9 / 0.72), rgb(5 6 9 / 0.42) 52%, transparent);
+}
+
+.loot__part {
+  position: relative;
+  width: clamp(104px, 25vh, 240px);
+  animation: loot-part 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* The rays of the egg, turning slowly behind the part. */
+.loot__part::before {
+  position: absolute;
+  inset: -44%;
+  z-index: -1;
+  content: '';
+  background: repeating-conic-gradient(from 4deg, color-mix(in srgb, var(--treasure) 62%, transparent) 0 1.4deg, transparent 2.2deg 15deg);
+  mask: radial-gradient(closest-side, transparent 58%, #000 60%, transparent 100%);
+  animation: loot-rays 24s linear infinite;
+}
+
+.loot .dial__track,
+.loot .dial__fill {
+  stroke: var(--treasure);
+  opacity: 1;
+}
+
+.loot__name {
+  margin-top: 3.4vh;
+  font-size: clamp(34px, 9.5vh, 104px);
+  font-weight: 560;
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  animation: loot-name 0.7s 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.loot__detail {
+  max-width: 44ch;
+  margin-top: 1.6vh;
+  font-size: clamp(14px, 2.2vh, 21px);
+  text-wrap: balance;
+  animation: loot-words 0.6s 0.9s both;
+}
+
+.loot__note {
+  margin-top: 1vh;
+  font-size: clamp(13px, 1.9vh, 17px);
+  color: var(--treasure);
+  animation: loot-words 0.6s 1.25s both;
+}
+
+/* A phone on its side: the part steps beside the words. */
+@media (max-height: 480px) {
+  .loot {
+    grid-template-columns: auto auto;
+    column-gap: 26px;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .loot__part {
+    grid-row: 1 / 4;
+    align-self: center;
+  }
+
+  .loot__name {
+    margin-top: 0;
+  }
+
+  .loot__detail {
+    max-width: 34ch;
+  }
+}
+
+@keyframes loot-stay {
+  0%,
+  92% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes loot-part {
+  from {
+    opacity: 0;
+    transform: scale(0.12) rotate(-80deg);
+  }
+}
+
+@keyframes loot-rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes loot-name {
+  from {
+    font-stretch: 62%;
+    opacity: 0;
+  }
+}
+
+@keyframes loot-words {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loot__part,
+  .loot__part::before,
+  .loot__name {
+    animation: none;
+  }
+}
