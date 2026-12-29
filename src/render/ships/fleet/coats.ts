@@ -1,4 +1,5 @@
-import type { LargeCoat } from '../../structures/coats.ts'
+import type { SystemId } from '../../../sim/types.ts'
+import { type LargeCoat, PIRATE_COAT } from '../../structures/coats.ts'
 
 // Colors of everybody who does not visit the paint shop of the hangar: main color, second
 // color, signal color and the dark one in between.
@@ -27,3 +28,19 @@ export const COLLECTORS: LargeCoat[] = [
 export const VELA: LargeCoat = { colors: ['#9fb0bf', '#6f8292', '#dce7ee', '#27303a'], finish: { roughness: 0.8, shine: 1.7, wear: 0.35, lamps: 3 } }
 /** Iron out of a foundry that never stops. */
 export const MARA: LargeCoat = { colors: ['#6e4a40', '#3a2a26', '#e0a040', '#140f10'], finish: { metalness: 0.4, roughness: 0.9, shine: 1.2, wear: 0.9 } }
+
+const clan = (colors: LargeCoat['colors'], finish: LargeCoat['finish'] = {}): LargeCoat => ({ colors, finish: { ...PIRATE_COAT.finish, ...finish } })
+
+/** The pirates of every system can be told apart from afar. */
+export const CLAN_COATS: Record<SystemId, LargeCoat> = {
+  jewelbox: PIRATE_COAT,
+  campfire: clan(['#8c8474', '#5a5348', '#d8b25a', '#1d1a16'], { roughness: 1.05 }),
+  nursery: clan(['#c25a2c', '#5b4a40', '#e8d8b0', '#1f1815'], { wear: 0.8 }),
+  lighthouse: clan(['#5d6c72', '#39454a', '#d6d2c4', '#14191c'], { metalness: 0.7 }),
+  duet: clan(['#6b2f42', '#3a2129', '#d9b38a', '#160e12'], { roughness: 0.7 }),
+  metronome: clan(['#3f4350', '#262932', '#c9ccd6', '#0e1014'], { metalness: 0.75, roughness: 0.7 }),
+  maw: clan(['#2a2630', '#1a181f', '#8a6fb0', '#0b0a0e'], { roughness: 0.8, lamps: 2.4 }),
+  birdcage: clan(['#8a7a2c', '#4a4424', '#1c1a14', '#14120c'], { wear: 0.8 }),
+  aquarium: clan(['#2f7f86', '#24454c', '#f0906a', '#0e191c'], { roughness: 0.7 }),
+  chinashop: clan(['#a8332c', '#54261f', '#e9e2d2', '#1b100e'], { wear: 1, roughness: 0.85 }),
+}

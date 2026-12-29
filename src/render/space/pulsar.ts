@@ -18,6 +18,7 @@ const front = new Vector3().crossVectors(side, SPIN)
 /** Two beams of light that sweep around a dead star like those of a lighthouse. */
 export class Beams {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>
+  pulse = 0
   private readonly axis = new Vector3()
   private readonly center = new Vector3()
 
@@ -71,8 +72,7 @@ export class Beams {
     this.mesh.renderOrder = -6
   }
 
-  /** Returns how directly a beam hits the viewer, 0..1. */
-  update(viewer: Vector3, time: number): number {
+  update(viewer: Vector3, time: number): void {
     const angle = (time / PERIOD) * Math.PI * 2
     this.axis
       .copy(front)
@@ -83,7 +83,7 @@ export class Beams {
     this.center.copy(viewer).negate()
     // Swells and fades gently, a hard flash every other second would hurt the eyes.
     const facing = Math.abs(this.axis.dot(viewer)) / viewer.length()
-    return Math.exp(-(((1 - facing) / 0.05) ** 2))
+    this.pulse = Math.exp(-(((1 - facing) / 0.05) ** 2))
   }
 
   dispose(): void {

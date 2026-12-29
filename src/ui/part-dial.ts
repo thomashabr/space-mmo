@@ -1,4 +1,5 @@
-import { arc, disc, html, path, svg } from '../hud/svg.ts'
+import './dial.css'
+import { arc, html, path, svg } from '../hud/svg.ts'
 import { slotOf } from '../sim/parts.ts'
 import type { PartId } from '../sim/types.ts'
 import { drawPart } from './part-drawings.ts'
@@ -26,7 +27,6 @@ export function createDial(part: PartId, rank = 1): HTMLElement {
     svg(
       'svg',
       { viewBox: '-50 -50 100 100', 'aria-hidden': 'true' },
-      path('dial__plate', disc(0, 0, 38)),
       ...(rim.length > 0 ? rim : [path('dial__track', arc(RIM, 0, 360))]),
       ...shapes,
     ),
@@ -35,11 +35,3 @@ export function createDial(part: PartId, rank = 1): HTMLElement {
   dial.style.setProperty('--light', light)
   return dial
 }
-
-/** Tells which part of the rim a word belongs to. */
-export const sectorSign = (index: number): SVGSVGElement =>
-  svg(
-    'svg',
-    { viewBox: '-50 -50 100 100', class: 'sector-sign', 'aria-hidden': 'true' },
-    ...SECTORS.map(({ from, to }, i) => path(i === index ? 'dial__fill' : 'dial__track', arc(40, from, to))),
-  )

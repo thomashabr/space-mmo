@@ -1,0 +1,134 @@
+/* Pause: the flight stands still behind a sheet of night. */
+
+.pause {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  visibility: hidden;
+  background: rgb(6 7 10 / 0.8);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.is-paused .pause {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* The ring stays to show the chosen look, everything else would only get in the way of the menu. */
+.is-paused .foes,
+.is-paused .friends,
+.is-paused .offer,
+.is-paused .guide,
+.is-paused .giant,
+.is-paused .travel,
+.is-paused .rush,
+.is-paused .sky-marks,
+.is-paused .mission,
+.is-paused .banner,
+.is-paused .advice,
+.is-paused .sight,
+.is-paused .lead,
+.is-paused .hairline {
+  visibility: hidden;
+}
+
+.pause__card {
+  display: grid;
+  gap: clamp(14px, 3vh, 28px);
+  width: min(400px, 88vw);
+  padding: 20px 0;
+}
+
+.pause__title {
+  margin: 0 0 0 -0.04em;
+  font-size: clamp(38px, 8vh, 64px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.pause__options {
+  display: grid;
+}
+
+.choice {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+}
+
+.choice:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.choice__options {
+  display: flex;
+  flex: none;
+  gap: 18px;
+}
+
+.choice__option {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  font-size: 15px;
+  color: var(--ink-3);
+  background: none;
+  border: 0;
+  transition: color 0.2s;
+}
+
+.choice__option::after {
+  position: absolute;
+  right: 0;
+  bottom: 9px;
+  left: 0;
+  height: 1px;
+  content: '';
+  background: currentcolor;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.choice__option:hover,
+.choice__option[aria-checked='true'] {
+  color: var(--ink);
+}
+
+.choice__option[aria-checked='true']::after {
+  transform: none;
+}
+
+.pause__leave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* A phone on its side is wide but barely taller than a business card. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .pause__card {
+    grid-template-columns: 240px 1fr;
+    column-gap: 7vw;
+    align-content: center;
+    width: min(720px, 88vw);
+  }
+
+  .pause__options {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    align-self: center;
+  }
+
+  .pause__leave {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}

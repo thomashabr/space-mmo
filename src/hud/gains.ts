@@ -1,6 +1,6 @@
 import { TEXT, thousands } from '../content/strings.ts'
-import { ITEM_NAMES } from '../content/story.ts'
-import { LOOT_COLORS } from '../content/looks.ts'
+import { GOODS_NAMES } from '../content/hub.ts'
+import { LOOT_COLORS, MATERIAL_COLORS } from '../content/looks.ts'
 import type { HudFrame } from './frame.ts'
 import type { Goods } from './loot-signs.ts'
 import { html, TextValue } from './svg.ts'
@@ -13,12 +13,12 @@ type Wealth = Pick<HudFrame, 'xp' | 'money'>
 type Kind = Goods | keyof Wealth
 
 const NAMES: Record<Kind, string> = {
-  ...(Object.fromEntries(Object.entries(ITEM_NAMES).map(([item, name]) => [item, name.toLowerCase()])) as Record<Goods, string>),
+  ...(Object.fromEntries(Object.entries(GOODS_NAMES).map(([item, name]) => [item, name.toLowerCase()])) as Record<Goods, string>),
   money: TEXT.hud.carats,
   xp: TEXT.hud.xp,
 }
 
-const COLORS: Record<Kind, string> = { ...LOOT_COLORS, money: 'var(--ink)', xp: 'var(--growth)' }
+const COLORS: Record<Kind, string> = { ...LOOT_COLORS, ...MATERIAL_COLORS, money: 'var(--ink)', xp: 'var(--growth)' }
 
 interface Gain {
   element: HTMLElement
@@ -43,7 +43,7 @@ export class Gains {
     this.element.append(this.list, this.hold)
   }
 
-  /** Call before a new flight. Whatever happens in the hangar was not earned in space. */
+  /** Call before a new flight. Whatever happens in the city was not earned in space. */
   clear(): void {
     this.last = null
     this.sinceStowed = SHOW_SECONDS

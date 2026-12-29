@@ -20,6 +20,7 @@ import { randomBetween, randomDirection } from './random.ts'
 import { isPresent, specOf, spheresOf } from './ships.ts'
 import { areHostile } from './sides.ts'
 import type { Solid } from './solids.ts'
+import { circle, dodge, flinch, handlingOf, isDodging } from './tactics.ts'
 import { findShip, leadPoint, localToWorld, noseOf } from './targeting.ts'
 import type { FighterBrain, PilotInput, ShipState, World, WorldEvent } from './types.ts'
 
@@ -30,12 +31,16 @@ const FIRE_RANGE = 820
 const FIRE_ANGLE = 0.09
 const TOO_CLOSE = 150
 const MAX_ATTACK_SECONDS = 7
+/** Whoever keeps circling gives others a turn after a while. */
+const MAX_CIRCLE_SECONDS = 11
 const BURST_SECONDS = 0.75
 const PAUSE_SECONDS = 1.1
 /** How much closer somebody else has to be before a fighter lets go of its prey. */
 const STUBBORNNESS = 0.55
 /** Raiders have come for the traders. */
 const LURE = 0.75
+/** In a battle everybody wants to be the one who gets the pilot. */
+const FAME = 0.68
 /** An escort further behind than this hurries up. */
 const STRAGGLING = 500
 /** Meters within which fighters look out for others in their way. */
@@ -46,6 +51,8 @@ const NERVE_SECONDS = 1.05
 export const createBrain = (post: Vec3, squadId: number, mode: FighterBrain['mode'] = 'patrol', wardId: number | null = null): FighterBrain => ({
   mode,
   timer: 0,
+  side: squadId % 2 ? 1 : -1,
+  dodge: 0,
   breakDirection: vec3(0, 1, 0),
   burst: 0,
   post,
@@ -63,6 +70,7 @@ function choosePrey(world: World, ship: ShipState, brain: FighterBrain): ShipSta
     let score = distance(other.position, ship.position)
     if (other.id === brain.preyId) score *= STUBBORNNESS
     else if (world.errands[other.id]) score *= LURE
+    if (world.war && other.team === 'player') score *= FAME
     if (score < bestScore) {
       bestScore = score
       best = other
@@ -79,7 +87,7 @@ export function avoidSolids(solids: readonly Solid[], ship: ShipState, spec: Shi
   let nearest = lookAhead
   let bent = direction
   for (const solid of solids) {
-    if (!isWithin(solid.position, ship.position, solid.radius * 2 + lookAhead)) continue
+    if (solid.yields || !isWithin(solid.position, ship.position, solid.radius * 2 + lookAhead)) continue
     const offset = sub(solid.position, ship.position)
     const along = dot(offset, direction)
     const gap = along - solid.radius
@@ -171,14 +179,18 @@ export function thinkFighter(
 ): PilotInput {
   const input = idleInput()
   const spec = specOf(ship)
+  const { tactic, hold, isNimble, swivel } = handlingOf(ship.kind)
   const clearCourse = (course: Vec3): Vec3 =>
     avoidSolids(crowdAround(world, ship, brain.mode === 'attack' ? enemy : undefined), ship, spec, avoidSolids(solids, ship, spec, course))
   const ward = findShip(world, brain.wardId)
   const enemy = choosePrey(world, ship, brain)
   const range = enemy ? distance(ship.position, enemy.position) : Infinity
   brain.timer += dt
+  if (isNimble) flinch(brain, ship.secondsSinceDamage < dt * 1.5, dt)
   // Whoever protects a ship on its way has no other place to go back to.
   if (ward) brain.post = ward.position
+
+  if (brain.mode === 'run') return { ...input, throttle: 0.5, ...steerTowards(ship, clearCourse(sub(brain.post, ship.position))) }
 
   if (brain.mode === 'patrol') {
     const provoked = ship.team !== 'flock' && ship.secondsSinceDamage < 1
@@ -188,7 +200,7 @@ export function thinkFighter(
   }
   if (brain.mode === 'patrol' || !enemy) {
     brain.preyId = null
-    const { course, ...pace } = ward ? accompany(ship, spec, ward) : { course: patrol(ship, brain.post), throttle: -0.35 }
+    const { course, ...pace } = ward ? accompany(ship, spec, ward) : { course: patrol(ship, brain.post), throttle: -0.2 }
     return { ...input, ...pace, ...steerTowards(ship, clearCourse(course), ward ? undefined : 1) }
   }
   brain.preyId = enemy.id
@@ -201,15 +213,19 @@ export function thinkFighter(
     if (isPiloted(ship, enemy)) input.boost = brain.timer < 1.1
     // Sliding to the side works at once, while a turn needs a moment to change the course.
     else input.strafe = brain.timer < 1.3 ? 1 : 0
-    if (brain.timer > 3) switchMode(brain, 'approach')
+    if (brain.timer > 2.4) switchMode(brain, 'approach')
   } else if (brain.mode === 'attack') {
     course = sub(leadPoint(ship, enemy, spec.gun.speed), ship.position)
-    input.throttle = range < 320 ? -0.2 : 0.7
-    const onTarget = angleBetween(noseOf(ship), course) < FIRE_ANGLE && range < FIRE_RANGE
+    if (tactic === 'dart') input.throttle = range < 220 ? 0.3 : 1
+    else Object.assign(input, circle(spec, brain, range, hold))
+    const onTarget = angleBetween(noseOf(ship), course) < Math.max(FIRE_ANGLE, swivel) && range < FIRE_RANGE
+    input.aimAssist = swivel
     brain.burst += dt
     if (brain.burst > BURST_SECONDS + PAUSE_SECONDS) brain.burst = 0
     input.fire = onTarget && brain.burst < BURST_SECONDS
-    if (isTooClose(ship, enemy, range) || brain.timer > MAX_ATTACK_SECONDS) {
+    if (tactic === 'broadside') {
+      if (range > ATTACK_RANGE * 1.4) switchMode(brain, 'approach')
+    } else if (tactic === 'circle' ? brain.timer > MAX_CIRCLE_SECONDS : isTooClose(ship, enemy, range) || brain.timer > MAX_ATTACK_SECONDS) {
       brain.breakDirection = breakAwayFrom(world, ship, enemy)
       switchMode(brain, 'break')
     }
@@ -227,7 +243,7 @@ export function thinkFighter(
     }
   }
 
-  return { ...input, ...steerTowards(ship, clearCourse(course)) }
+  return { ...input, ...steerTowards(ship, clearCourse(course)), ...(isDodging(brain) && dodge(brain)) }
 }
 
 /** Shooting at a fighter is the surest way to draw its attention. */

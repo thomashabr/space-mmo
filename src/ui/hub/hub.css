@@ -1,0 +1,378 @@
+/* The menu of the city. Thin type, hairlines and a lot of night, so that the ship and the city do the talking. */
+
+.hub {
+  --edge: clamp(20px, 2.6vw, 48px);
+  position: fixed;
+  inset: 0;
+  font-size: 15px;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
+}
+
+.is-docked .hub {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Everything steps aside for the choice of a side. */
+.is-enlisting .hub > :not(.hub__stage),
+.is-enlisting .hub.is-open .hub__panel {
+  opacity: 0;
+}
+
+.hub__stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  background:
+    linear-gradient(to right, rgb(6 7 10 / 0.88), rgb(6 7 10 / 0.74) 19%, rgb(6 7 10 / 0) 40%),
+    linear-gradient(to bottom, rgb(6 7 10 / 0.5), rgb(6 7 10 / 0) 16%);
+}
+
+.hub__stage:active {
+  cursor: grabbing;
+}
+
+.hub__head {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(env(safe-area-inset-top) + 72px);
+  padding: env(safe-area-inset-top) calc(env(safe-area-inset-right) + var(--edge)) 0 calc(env(safe-area-inset-left) + var(--edge));
+  pointer-events: none;
+}
+
+.hub__city {
+  font-weight: 500;
+}
+
+.purse {
+  display: inline-flex;
+  gap: 0.45em;
+  align-items: baseline;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub__nav {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 72px);
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: clamp(264px, 21vw, 360px);
+  padding: 0 0 calc(env(safe-area-inset-bottom) + var(--edge)) calc(env(safe-area-inset-left) + var(--edge));
+  pointer-events: none;
+}
+
+.hub__nav button {
+  pointer-events: auto;
+}
+
+.hub__ship {
+  margin: auto 0 clamp(14px, 3vh, 32px) -0.04em;
+  font-size: clamp(44px, 4.6vw, 84px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.menu__item {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: clamp(38px, 5.1vh, 50px);
+  padding: 0;
+  font-size: 17px;
+  color: var(--ink-2);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  transition: color 0.2s;
+}
+
+.menu__item:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+/* The open room is marked by a dash that pushes its name aside. */
+.menu__name {
+  display: flex;
+  align-items: center;
+}
+
+.menu__name::before {
+  width: 0;
+  height: 1px;
+  content: '';
+  background: currentcolor;
+  transition:
+    width 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    margin 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.menu__item[aria-pressed='true'] .menu__name::before {
+  width: 18px;
+  margin-right: 10px;
+}
+
+.menu__item[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.menu__value {
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Something can be bought, built or sold there right now. */
+.is-tempting .menu__value {
+  color: var(--ink);
+}
+
+.is-tempting .menu__value::after {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 9px;
+  vertical-align: 0.16em;
+  content: '';
+  background: var(--ink);
+  border-radius: 50%;
+}
+
+@media (hover: hover) {
+  .menu__item:hover {
+    color: var(--ink);
+  }
+}
+
+.hub__launch {
+  margin: clamp(18px, 4vh, 44px) 0 auto;
+}
+
+.hub__quest {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 16px;
+  color: var(--ink-2);
+}
+
+.hub__quest b {
+  font-weight: 500;
+  color: var(--quest);
+}
+
+.hub__turn {
+  display: none;
+}
+
+/* What is open. It hangs from the edge of the screen instead of floating somewhere as a card. */
+.hub__panel {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: clamp(360px, 31vw, 520px);
+  background: rgb(8 9 13 / 0.88);
+  border-left: 1px solid var(--line);
+  visibility: hidden;
+  opacity: 0;
+  translate: 24px 0;
+  transition:
+    opacity 0.3s,
+    translate 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s 0.3s;
+}
+
+.hub.is-open .hub__panel {
+  visibility: inherit;
+  opacity: 1;
+  translate: 0;
+  transition:
+    opacity 0.3s,
+    translate 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* On arrival the menu unfolds from top to bottom. */
+.is-docked .menu__item {
+  animation: menu-in 0.6s calc(0.12s + var(--i) * 0.035s) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    translate: -14px 0;
+  }
+}
+
+/* A phone on its side is barely taller than a business card. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .hub {
+    --edge: 18px;
+    font-size: 14px;
+  }
+
+  .hub__head {
+    height: 40px;
+  }
+
+  .hub__nav {
+    top: 40px;
+    width: calc(env(safe-area-inset-left) + 232px);
+    padding-bottom: 12px;
+  }
+
+  .hub__ship,
+  .hub__quest {
+    display: none;
+  }
+
+  .menu__item {
+    min-height: 32px;
+    font-size: 15px;
+  }
+
+  .menu__value {
+    font-size: 13px;
+  }
+
+  .hub__launch {
+    margin: auto 0 0;
+  }
+
+  .hub__launch .action {
+    min-height: 42px;
+    font-size: 15px;
+  }
+
+  .hub__panel {
+    width: 45vw;
+  }
+}
+
+/* Held upright: the ship on top, the menu below, and an open room with the menu as a row above it. */
+@media (orientation: portrait) {
+  .hub__stage {
+    background:
+      linear-gradient(to bottom, rgb(6 7 10 / 0.75), rgb(6 7 10 / 0) 14%),
+      linear-gradient(to top, rgb(6 7 10 / 0.95) 48%, rgb(6 7 10 / 0) 72%);
+  }
+
+  .hub__nav {
+    top: auto;
+    right: 0;
+    width: auto;
+    padding-right: var(--edge);
+  }
+
+  .hub__ship {
+    margin-top: 0;
+  }
+
+  .hub__launch {
+    margin-bottom: 0;
+  }
+
+  .hub.is-open .hub__ship,
+  .hub.is-open .hub__launch {
+    display: none;
+  }
+
+  .hub__panel {
+    inset: auto 0 0;
+    width: auto;
+    height: 58vh;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    translate: 0 24px;
+  }
+
+  .hub.is-open .hub__nav {
+    bottom: 58vh;
+    padding: 0;
+  }
+
+  .hub.is-open .menu {
+    display: flex;
+    gap: 22px;
+    padding: 18px var(--edge) 0;
+    overflow-x: auto;
+    background: linear-gradient(to top, var(--panel), transparent);
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+
+  .hub.is-open .menu__item {
+    flex: none;
+    width: auto;
+    min-height: 46px;
+    border: 0;
+    animation: none;
+  }
+
+  .hub.is-open .menu__value {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+  .hub__turn {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    margin: 14px 0 0;
+    color: var(--ink-2);
+  }
+}
+
+.phone-icon {
+  width: 11px;
+  height: 19px;
+  border: 1.25px solid currentcolor;
+  border-radius: 3px;
+  animation: turn-phone 2.6s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+}
+
+@keyframes turn-phone {
+  0%,
+  25% {
+    transform: rotate(0);
+  }
+
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-icon {
+    transform: rotate(-90deg);
+    animation: none;
+  }
+
+  .is-docked .menu__item {
+    animation: none;
+  }
+
+  .hub__panel {
+    translate: 0;
+    transition: none;
+  }
+}

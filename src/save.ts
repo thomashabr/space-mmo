@@ -1,10 +1,11 @@
 import { PLACES, SYSTEM_IDS } from './sim/atlas.ts'
 import { MAX_LEVEL } from './sim/config.ts'
+import { MATERIALS, RECIPES } from './sim/craft.ts'
 import { FACTORY_FIT, MAX_RANK, PART_IDS, SALVAGE, slotOf } from './sim/parts.ts'
-import { createPilot, createTycoon, emptyCargo, emptyStock, xpAt } from './sim/pilot.ts'
+import { createPilot, createTycoon, emptyCargo, emptyMaterials, emptyStock, xpAt } from './sim/pilot.ts'
 import { STORY } from './sim/quests.ts'
 import { acquire, owns } from './sim/shop.ts'
-import type { Cargo, Faction, Goal, Item, PartId, PilotState, Quest, Stock } from './sim/types.ts'
+import type { Cargo, Faction, Goal, Item, Materials, PartId, PilotState, Quest, Stock } from './sim/types.ts'
 import { FACTIONS } from './sim/war.ts'
 
 // What a pilot has achieved, kept in the browser. One day it moves to a server,
@@ -41,6 +42,17 @@ function readStock(raw: unknown): Stock {
   const stock = emptyStock()
   if (isRaw(raw)) for (const item of SALVAGE) stock[item] = count(raw[item], 99_999)
   return stock
+}
+
+function readMaterials(raw: unknown): Materials {
+  const materials = emptyMaterials()
+  if (isRaw(raw)) for (const material of MATERIALS) materials[material] = count(raw[material], 99_999)
+  return materials
+}
+
+function readDeals(raw: unknown): PilotState['deals'] {
+  if (!isRaw(raw) || !Array.isArray(raw.taken)) return { hour: 0, taken: [] }
+  return { hour: count(raw.hour), taken: raw.taken.slice(0, 24).map((deal) => count(deal, 24)) }
 }
 
 const readFaction = (raw: unknown): Faction | null => FACTIONS.find((faction) => faction === raw) ?? null
@@ -121,6 +133,9 @@ function readPilot(raw: Raw): PilotState {
     ranks: {},
     cargo: readCargo(raw.cargo),
     stock: readStock(raw.stock),
+    materials: readMaterials(raw.materials),
+    plans: readParts(Array.isArray(raw.plans) ? raw.plans : []).filter((part) => part in RECIPES),
+    deals: readDeals(raw.deals),
     chapter,
     contract: readContract(raw.contract),
     tally: count(raw.tally, 99),
@@ -132,7 +147,8 @@ function readPilot(raw: Raw): PilotState {
 
 /** A tycoon is here to try everything out, so with every visit there is enough for it again. */
 function refill(pilot: PilotState): PilotState {
-  const { xp, money, stock } = createTycoon()
+  const { xp, money, stock, materials } = createTycoon()
+  for (const material of MATERIALS) pilot.materials[material] = Math.max(pilot.materials[material], materials[material])
   for (const item of SALVAGE) pilot.stock[item] = Math.max(pilot.stock[item], stock[item])
   return { ...pilot, xp: Math.max(pilot.xp, xp), money: Math.max(pilot.money, money) }
 }

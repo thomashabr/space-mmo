@@ -4,6 +4,7 @@ import { cruiseHeading, cruisePace, cruisePosition, cruiseSeconds, inSystem, ste
 import { idleInput, steerTowards, throttleFor } from './flight.ts'
 import { angleBetween, distance, type Vec3 } from './math.ts'
 import { nextStop, wayBetween } from './routes.ts'
+import { rushPace } from './rush.ts'
 import { specOf } from './ships.ts'
 import { noseOf } from './targeting.ts'
 import { isGateOpen, stepTunnel, tunnelHeading, tunnelPace, tunnelSeconds } from './tunnel.ts'
@@ -17,11 +18,12 @@ const isCruise = ({ from, to }: JumpState): boolean => wayBetween(from, to) === 
 /** Position of a ship in the whole system, in kilometers from the star. */
 export function systemPosition(world: World, ship: ShipState): Vec3 {
   const { jump } = ship
-  return jump?.phase === 'under way' && isCruise(jump) ? cruisePosition(jump) : inSystem(world.place, ship.position)
+  return jump?.phase === 'under way' && isCruise(jump) ? cruisePosition(jump) : inSystem(world.origin, ship.position)
 }
 
 /** 0 at rest, 1 in the fastest part of a journey. */
-export function travelPace(jump: JumpState | null): number {
+export function travelPace({ jump, rush }: ShipState): number {
+  if (rush) return rushPace(rush)
   if (jump?.phase !== 'under way') return 0
   return isCruise(jump) ? cruisePace(jump) : tunnelPace(jump)
 }
@@ -44,7 +46,7 @@ export function readiness(ship: ShipState): number {
 export function requestJump(world: World, ship: ShipState, destination: PlaceId, events: WorldEvent[]): void {
   const from = world.place
   const to = nextStop(from, destination)
-  if (ship.jump?.phase === 'under way' || to === from) return
+  if (ship.jump?.phase === 'under way' || to === from || ship.rush?.phase === 'leave' || ship.rush?.phase === 'stop') return
   if (ship.jump?.to === to) {
     ship.jump = null
     events.push({ type: 'jumpCancelled', shipId: ship.id })
@@ -57,10 +59,12 @@ export function requestJump(world: World, ship: ShipState, destination: PlaceId,
     from,
     to,
     age: 0,
-    seconds: way === 'cruise' ? cruiseSeconds(from, to) : tunnelSeconds(from, to),
+    seconds: way === 'cruise' ? cruiseSeconds(world.origin, to) : tunnelSeconds(from, to),
     departure: ship.position,
     heading: noseOf(ship),
+    origin: world.origin,
   }
+  ship.rush = null
   events.push({ type: 'jumpStarted', shipId: ship.id, to })
 }
 

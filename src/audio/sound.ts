@@ -1,6 +1,9 @@
 import type { HudFrame } from '../hud/frame.ts'
 import { CAGE, NOVA } from '../sim/config.ts'
+import type { Vec3 } from '../sim/math.ts'
 import type { GunId, Loot, RaidStage, WarStage, World, WorldEvent } from '../sim/types.ts'
+import { breakSound, hitSound } from './flotsam-sounds.ts'
+import type { Chord, Rush, Tone } from './notes.ts'
 
 /** Beyond this distance a sound is silent. */
 const EARSHOT = 1400
@@ -18,30 +21,19 @@ const VOLUME = 0.55
 const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568]
 /** Milliseconds after which the scale starts over. */
 const SCALE_PAUSE = 700
+/** Fast guns would turn the ringing of a bell into a roar, so it only rings again after this many milliseconds. */
+const RING_PAUSE = 130
 
 function earshotOf(event: WorldEvent): number {
   if (GIANT_EVENTS.has(event.type)) return GIANT_EARSHOT
   return event.type === 'warped' ? WARP_EARSHOT : EARSHOT
 }
 
-interface Tone {
-  type: OscillatorType
-  from: number
-  to: number
-  seconds: number
-  volume: number
-  delay?: number
-  /** Gets louder until it stops, instead of fading away. */
-  rises?: boolean
-}
-
-interface Rush {
-  filter: BiquadFilterType
-  from: number
-  to: number
-  seconds: number
-  volume: number
-  delay?: number
+/** Where a sound comes from. Whatever has no place is heard everywhere. */
+function spotOf(event: WorldEvent): Vec3 | null {
+  if ('position' in event) return event.position
+  if (event.type === 'rockBroken') return event.rock.position
+  return event.type === 'flotsamBroken' ? event.flotsam.position : null
 }
 
 /** What our own guns sound like from the seat of the pilot. */
@@ -91,6 +83,7 @@ export class Sound {
   private wasBoosting = false
   private scale = 0
   private lastCatch = 0
+  private lastRing = 0
 
   constructor(enabled: boolean) {
     this.enabled = enabled
@@ -233,7 +226,7 @@ export class Sound {
   react(events: WorldEvent[], world: World, myId: number): void {
     const me = world.ships.find((ship) => ship.id === myId)
     for (const event of events) {
-      const spot = 'position' in event ? event.position : event.type === 'rockBroken' ? event.rock.position : null
+      const spot = spotOf(event)
       const distance = me && spot ? Math.hypot(spot.x - me.position.x, spot.y - me.position.y, spot.z - me.position.z) : 0
       const loudness = Math.max(0, 1 - distance / earshotOf(event)) ** 2
       // In a battle somebody is always after the pilot.
@@ -316,18 +309,38 @@ export class Sound {
         this.rush({ filter: 'lowpass', from: 1500, to: 90, seconds: 0.5 + event.rock.radius * 0.012, volume: 0.7 * loudness })
         this.tone({ type: 'sine', from: 130 - event.rock.radius, to: 34, seconds: 0.5, volume: 0.5 * loudness })
         break
+      case 'flotsamHit':
+        if (performance.now() - this.lastRing < RING_PAUSE) break
+        this.lastRing = performance.now()
+        this.playChord(hitSound(event.flotsam), loudness)
+        break
+      case 'flotsamBroken':
+        this.playChord(breakSound(event.flotsam), loudness)
+        break
+      case 'tankExploded':
+        this.rush({ filter: 'lowpass', from: 2400, to: 50, seconds: 1.5, volume: 0.95 * loudness })
+        this.tone({ type: 'sine', from: 96, to: 24, seconds: 1.2, volume: 0.6 * loudness })
+        break
       case 'collected':
         if (event.shipId === myId) this.playCatch(event.item)
         break
       case 'jumpStarted':
         if (event.shipId === myId) this.tone({ type: 'sawtooth', from: 58, to: 230, seconds: 2.4, volume: 0.07 })
         break
+      case 'signalFound':
+        for (const [i, frequency] of [880, 1174.7].entries()) this.tone({ type: 'sine', from: frequency, to: frequency, seconds: 0.5, volume: 0.12, delay: i * 0.13 })
+        break
+      case 'rushStarted':
+        if (event.shipId === myId) this.tone({ type: 'sawtooth', from: 70, to: 260, seconds: 1.1, volume: 0.07 })
+        break
       case 'jumpLaunched':
+      case 'rushLaunched':
         if (event.shipId !== myId) break
         this.rush({ filter: 'lowpass', from: 300, to: 3200, seconds: 1.5, volume: 0.55 })
         this.tone({ type: 'sine', from: 40, to: 120, seconds: 1.3, volume: 0.5 })
         break
       case 'arrived':
+      case 'rushStopped':
         if (event.shipId !== myId) break
         this.rush({ filter: 'lowpass', from: 2400, to: 120, seconds: 1.1, volume: 0.4 })
         this.tone({ type: 'sine', from: 130, to: 48, seconds: 0.9, volume: 0.35 })
@@ -409,6 +422,12 @@ export class Sound {
         this.tone({ type: 'sawtooth', from: 46, to: 128, seconds: 1.1, volume: 0.12 * loudness, rises: true })
         this.tone({ type: 'sine', from: 92, to: 24, seconds: 1.7, volume: 0.55 * loudness, delay: 1.1 })
         this.rush({ filter: 'lowpass', from: 2300, to: 70, seconds: 1.8, volume: 0.5 * loudness, delay: 1.1 })
+        break
+      case 'orderGiven':
+        this.melody('triangle', [392, 392, 587], 0.11, 0.3, 0.09)
+        break
+      case 'orderClosed':
+        this.melody('sine', event.hasWon ? [587, 784, 1175] : [392, 330, 262], 0.1, 0.5, 0.1)
         break
       case 'giantLeft':
         this.tone({ type: 'sine', from: 38, to: 210, seconds: 1.9, volume: 0.4 * loudness })
@@ -545,6 +564,11 @@ export class Sound {
     }
     this.tone({ type: 'sine', from: 130, to: 45, seconds: 0.2, volume: 0.5 })
     this.rush({ filter: 'lowpass', from: 900, to: 160, seconds: 0.16, volume: 0.4 })
+  }
+
+  private playChord({ tones, rushes }: Chord, loudness: number): void {
+    for (const tone of tones) this.tone({ ...tone, volume: tone.volume * loudness })
+    for (const rush of rushes) this.rush({ ...rush, volume: rush.volume * loudness })
   }
 
   private envelope(seconds: number, volume: number, start: number, rises = false): GainNode | null {

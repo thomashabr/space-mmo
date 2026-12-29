@@ -1,0 +1,49 @@
+/* A part as a dial: what one looks into in the middle, what it is good at around the rim. */
+
+.dial {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+
+.dial > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.dial path {
+  fill: none;
+  stroke: currentcolor;
+  vector-effect: non-scaling-stroke;
+}
+
+.dial__track {
+  stroke-width: 1px;
+  opacity: 0.3;
+}
+
+.dial__fill {
+  stroke-width: 1.5px;
+}
+
+.dial__lines {
+  stroke-width: 1px;
+}
+
+.dial__bold {
+  stroke-width: 2px;
+}
+
+.dial .dial__light {
+  fill: var(--light);
+  stroke: none;
+  fill-rule: evenodd;
+}
+
+.dial__swatch {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background-size: cover;
+}

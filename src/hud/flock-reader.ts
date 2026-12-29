@@ -1,7 +1,9 @@
 import { type Speaker, VILMA } from '../content/cast.ts'
 import { FLOCK, PATROL, skipperOf, traderName } from '../content/flock.ts'
+import { HUB_TEXTS } from '../content/hub.ts'
 import { PLACE_TEXTS } from '../content/galaxy.ts'
 import { formatDistance, SHIP_NAMES } from '../content/strings.ts'
+import { canDock, DOCK_SPOT, HUB, isAtHub } from '../sim/hub.ts'
 import { type Buyer, buyerFor, marketAt, stationOf } from '../sim/market.ts'
 import { distance, type Vec3 } from '../sim/math.ts'
 import { isPresent, specOf } from '../sim/ships.ts'
@@ -20,6 +22,7 @@ const NAME_RANGE = 900
 const STATION_ID = 0
 /** Meters from the middle of a station to its top. */
 const STATION_HEIGHT = 190
+const DOCK_HEIGHT = 210
 
 /** The name of a trader, null for everybody who is not on an errand. */
 export function nameOf(world: World, shipId: number): string | null {
@@ -50,22 +53,14 @@ export function readFriends(world: World, me: ShipState, locate: Locate): Friend
 
 /** A station out of reach gets a mark as well, as long as the pilot has something to sell and nobody closer would buy it. */
 export function readStation(world: World, me: ShipState, pilot: PilotState, locate: (position: Vec3, radius: number) => Outline): FriendMark[] {
+  if (isAtHub(world) && !me.jump && !canDock(world, me)) return [markHarbor(HUB_TEXTS.dockName, formatDistance(distance(DOCK_SPOT, me.position)), locate(DOCK_SPOT, DOCK_HEIGHT))]
   const station = stationOf(world.place)
   if (!station || !marketAt(world, world.place) || me.jump || me.wanted > 0) return []
   if (salesOf(pilot).length === 0 || buyerFor(world, me)) return []
-  return [
-    {
-      ...locate(station.position, STATION_HEIGHT),
-      id: STATION_ID,
-      name: PLACE_TEXTS[world.place].name,
-      detail: FLOCK.buysCargo(formatDistance(distance(station.position, me.position))),
-      isWarship: false,
-      isNear: true,
-      inDistress: false,
-      health: 1,
-    },
-  ]
+  return [markHarbor(PLACE_TEXTS[world.place].name, FLOCK.buysCargo(formatDistance(distance(station.position, me.position))), locate(station.position, STATION_HEIGHT))]
 }
+
+const markHarbor = (name: string, detail: string, outline: Outline): FriendMark => ({ ...outline, id: STATION_ID, name, detail, isWarship: false, isNear: true, inDistress: false, health: 1 })
 
 const isWarship = ({ team }: ShipState): boolean => team === 'navy'
 
@@ -95,8 +90,9 @@ function describe(world: World, { id, kind }: ShipState): string {
   return errand ? FLOCK.load(SHIP_NAMES[kind], errand.cargo) : SHIP_NAMES[kind]
 }
 
-/** What the pilot could sell right now, null when nobody is around or the hold has nothing to spare. */
+/** Where the pilot could dock or sell right now, null when nobody is around or the hold has nothing to spare. */
 export function readOffer(world: World, me: ShipState, pilot: PilotState): OfferInfo | null {
+  if (canDock(world, me)) return { buyer: PLACE_TEXTS[HUB].name, detail: HUB_TEXTS.dockDetail, lines: [], action: HUB_TEXTS.dock, sum: null }
   const sales = salesOf(pilot)
   const buyer = sales.length > 0 ? buyerFor(world, me) : null
   if (!buyer) return null
@@ -105,6 +101,7 @@ export function readOffer(world: World, me: ShipState, pilot: PilotState): Offer
     buyer: buyerName(world, buyer),
     detail: shortage ? FLOCK.shortOf(shortage) : FLOCK.onTheWay,
     lines: sales.map(({ item, amount }) => ({ ore: item, amount, price: prices[item], isShort: item === shortage })),
+    action: FLOCK.sell,
     sum: valueOf(sales, prices),
   }
 }

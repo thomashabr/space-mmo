@@ -11,26 +11,27 @@ import {
 } from 'three'
 import { PLACE_LOOKS } from '../../content/looks.ts'
 import { PLACES } from '../../sim/atlas.ts'
-import type { PlaceId } from '../../sim/types.ts'
+import { kindOf } from '../../sim/fields.ts'
+import type { PlaceId, StoneKind } from '../../sim/types.ts'
 import { OUTPUT } from '../glsl.ts'
 import { LIGHTING, type Lighting } from '../lighting.ts'
 import { TUMBLE } from './rock-material.ts'
+import { shapePebble } from './rock-shapes.ts'
 
 /** Edge of the cube that travels with the camera. Anything leaving on one side returns on the other. */
 const BOX = 900
+const DETAIL = 3
 
 /** Small stones around the ship. They never hit anything, they only make speed visible. */
 export class Gravel {
   readonly mesh: Mesh
   private readonly geometry = new InstancedBufferGeometry()
+  private readonly shapes = new Map<StoneKind, BufferGeometry>()
   private readonly count: number
   private readonly uniforms
 
-  constructor(count: number, shape: BufferGeometry, stone: Texture, lighting: Lighting) {
+  constructor(count: number, stone: Texture, lighting: Lighting) {
     this.count = count
-    this.geometry.index = shape.index
-    this.geometry.setAttribute('position', shape.getAttribute('position'))
-    this.geometry.setAttribute('normal', shape.getAttribute('normal'))
     const offsets = new Float32Array(count * 4)
     const spins = new Float32Array(count * 4)
     const axis = new Vector3()
@@ -96,9 +97,19 @@ export class Gravel {
     this.mesh.frustumCulled = false
   }
 
+  /** Small stones are made of the same as the large ones. */
+  private takeShape(kind: StoneKind): void {
+    const shape = this.shapes.get(kind) ?? shapePebble(kind, DETAIL)
+    this.shapes.set(kind, shape)
+    this.geometry.index = shape.index
+    this.geometry.setAttribute('position', shape.getAttribute('position'))
+    this.geometry.setAttribute('normal', shape.getAttribute('normal'))
+  }
+
   enter(place: PlaceId): void {
     const { rock, gravel } = PLACE_LOOKS[place]
     const { field } = PLACES[place]
+    this.takeShape(kindOf(field))
     this.mesh.visible = field !== null && gravel > 0
     this.geometry.instanceCount = Math.round(this.count * gravel)
     this.uniforms.uLight.value.set(rock.light)

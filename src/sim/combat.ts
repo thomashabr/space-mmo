@@ -1,4 +1,6 @@
 import { type Hardpoint, PLAIN, type ShipSpec } from './config.ts'
+import { strike } from './flotsam/breaking.ts'
+import { isFlotsam } from './flotsam/index.ts'
 import {
   add,
   addScaled,
@@ -24,8 +26,12 @@ import { isRock, wearDown } from './rocks.ts'
 import { closestSphere, isPresent, specOf, spheresOf } from './ships.ts'
 import { areHostile, canHurt, shooterOf } from './sides.ts'
 import { entryInto, type Solid } from './solids.ts'
+import { handlingOf } from './tactics.ts'
 import { aimOf, eyeOf, findShip, leadPoint, localToWorld, pickTarget, secondsToMeet, updateLock } from './targeting.ts'
-import type { PilotInput, ProjectileState, Rock, ShipState, World, WorldEvent } from './types.ts'
+import type { Flotsam, PilotInput, ProjectileState, Rock, ShipState, World, WorldEvent } from './types.ts'
+
+/** How much of the reach of their turrets the gunners of others are off, as a share of it. */
+const TREMBLE = 0.08
 
 /** All guns of a ship hit the same point. Without anything to aim at, it is this far away. */
 const DEFAULT_CONVERGENCE = 700
@@ -126,13 +132,15 @@ function muzzleOf(ship: ShipState, { position, size }: Hardpoint, focus: Vec3, r
 
 function fireGun(world: World, ship: ShipState, spec: ShipSpec, focus: Vec3, events: WorldEvent[]): void {
   const { gun } = spec
+  // Turrets that aim by themselves would never miss, and nobody could enjoy that.
+  const spread = gun.spread + (world.brains[ship.id] ? handlingOf(ship.kind).swivel * TREMBLE : 0)
   const hardpoint = nextHardpoint(ship, spec, normalize(sub(focus, ship.position)))
   const muzzle = muzzleOf(ship, spec.hardpoints[hardpoint], focus, gun.reach)
   // The crosshair keeps its promise no matter how fast the ship slides past the target.
   const seconds = secondsToMeet(sub(focus, muzzle), scale(ship.velocity, -1), gun.speed)
   const straight = normalize(sub(addScaled(focus, ship.velocity, -seconds), muzzle))
   for (let i = 0; i < gun.bolts; i++) {
-    const direction = normalize(add(straight, scale(randomDirection(world), gun.spread)))
+    const direction = normalize(add(straight, scale(randomDirection(world), spread)))
     launch(world, ship, {
       ...gun,
       kind: 'bolt',
@@ -291,6 +299,7 @@ function resolveImpact(world: World, shot: ProjectileState, solids: readonly Sol
   if (struck && isSealed(world, struck)) events.push({ type: 'deflected', shipId: struck.id, attackerId: shot.ownerId, position: point })
   else if (struck) damageShip(struck, shot.damage * (shot.team === 'player' || struck.team === 'player' ? 1 : DAMAGE_AMONG_COMPUTERS), point, shot.ownerId, events, shot.piercing)
   else if (obstacle && isRock(obstacle)) hitRock(world, shot, obstacle, point, events)
+  else if (obstacle && isFlotsam(obstacle)) hitFlotsam(world, shot, obstacle, point, events)
   else events.push({ type: 'hullHit', position: point })
   if (shot.blast > 0) spreadBlast(world, shot, point, struck ?? obstacle, events)
 }
@@ -301,14 +310,21 @@ function hitRock(world: World, shot: ProjectileState, rock: Rock, point: Vec3, e
   if (world.pilots[shot.ownerId]) wearDown(world, rock, shot.damage, shot.ownerId, events)
 }
 
+function hitFlotsam(world: World, shot: ProjectileState, flotsam: Flotsam, point: Vec3, events: WorldEvent[]): void {
+  events.push({ type: 'flotsamHit', flotsam, position: point })
+  if (world.pilots[shot.ownerId]) strike(world, flotsam, shot.damage, shot.ownerId, events)
+}
+
 /** Everything close to the explosion gets a part of it, less the farther away it is. */
 function spreadBlast(world: World, shot: ProjectileState, center: Vec3, struck: ShipState | Solid | null, events: WorldEvent[]): void {
   events.push({ type: 'shellExploded', position: center, radius: shot.blast })
   if (world.pilots[shot.ownerId]) {
-    for (const rock of world.rocks) {
-      const gap = Math.max(0, distance(rock.position, center) - rock.radius)
-      if (rock !== struck && gap < shot.blast) wearDown(world, rock, shot.damage * BLAST_SHARE * (1 - gap / shot.blast), shot.ownerId, events)
+    const damageTo = (body: Solid): number => {
+      const gap = Math.max(0, distance(body.position, center) - body.radius)
+      return body === struck ? 0 : Math.max(0, shot.damage * BLAST_SHARE * (1 - gap / shot.blast))
     }
+    for (const rock of world.rocks) if (damageTo(rock) > 0) wearDown(world, rock, damageTo(rock), shot.ownerId, events)
+    for (const one of world.flotsam) if (damageTo(one) > 0) strike(world, one, damageTo(one), shot.ownerId, events)
   }
   for (const ship of victimsOf(world, shot)) {
     if (ship === struck) continue

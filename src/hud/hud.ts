@@ -9,12 +9,14 @@ import { PART_TEXTS, WORKSHOP } from '../content/workshop.ts'
 import { unlockedAt } from '../sim/parts.ts'
 import type { ChapterId, Faction, PartId, Quest, RaidStage, World, WorldEvent } from '../sim/types.ts'
 import { Compass } from './compass.ts'
+import { EncounterNews } from './encounter-news.ts'
 import { FlockNews } from './flock-news.ts'
 import { FoeMarks } from './foe-marks.ts'
 import type { FoeMark, HudFrame } from './frame.ts'
 import { FriendMarks } from './friend-marks.ts'
 import { Gains } from './gains.ts'
 import { GiantChart } from './giant-chart.ts'
+import { Greetings } from './greetings.ts'
 import { GuideMarker } from './guide-marker.ts'
 import { GunPanel } from './gun-panel.ts'
 import { Gunsight } from './gunsight.ts'
@@ -26,6 +28,8 @@ import { PriceBoard } from './price-board.ts'
 import { QuestCard } from './quest-card.ts'
 import { Radio } from './radio.ts'
 import { RaidChart } from './raid-chart.ts'
+import { RushReadout } from './rush-readout.ts'
+import { SkyMarks } from './sky-marks.ts'
 import { html, StyleValue } from './svg.ts'
 import { TravelReadout } from './travel-readout.ts'
 import { WarNews } from './war-news.ts'
@@ -72,9 +76,13 @@ export class Hud {
   private readonly raid = new RaidChart()
   private readonly quest = new QuestCard()
   private readonly travel = new TravelReadout()
+  private readonly rush = new RushReadout()
+  private readonly sky = new SkyMarks()
   private readonly notices = new Notices()
+  private readonly encounters = new EncounterNews(this.notices)
   private readonly news = new FlockNews(this.radio, this.notices)
   private readonly warNews = new WarNews(this.radio, this.notices)
+  private readonly greetings = new Greetings(this.radio)
   private readonly war = new WarPanel()
   private readonly flagship = new FlagshipTag()
   private readonly front: FrontLine
@@ -87,6 +95,7 @@ export class Hud {
     this.prices = new PriceBoard(trade)
     this.front = new FrontLine(join)
     this.element.append(
+      this.sky.element,
       this.friends.element,
       this.foes.element,
       this.flagship.element,
@@ -102,6 +111,7 @@ export class Hud {
       html('div', 'mission', html('div', 'mission__orders', this.quest.element, this.front.element), this.radio.element),
       html('div', 'desk', this.gains.element, this.prices.element),
       this.travel.element,
+      this.rush.element,
       ...this.notices.elements,
     )
     this.seat = new StyleValue(this.element, '--seat')
@@ -117,6 +127,8 @@ export class Hud {
     for (const event of events) {
       this.news.react(event, world, myId)
       this.warNews.react(event, world, myId)
+      this.greetings.react(event, world, myId)
+      this.encounters.react(event, myId)
       switch (event.type) {
         case 'shipHit':
           if (event.attackerId === myId) this.gunsight.showHit(false)
@@ -225,7 +237,8 @@ export class Hud {
     this.radius.set(`${Math.round(ringRadius(frame))}px`)
     const { classList } = this.element
     classList.toggle('is-dead', !frame.alive)
-    classList.toggle('is-travelling', frame.travel !== null)
+    classList.toggle('is-travelling', frame.travel !== null || frame.rush !== null)
+    classList.toggle('is-rushing', frame.rush !== null && frame.rush.phase !== 'charge')
     classList.toggle('is-cruising', frame.travel?.phase === 'under way')
     classList.toggle('has-giant', frame.giant !== null)
     classList.toggle('has-raid', frame.raid !== null)
@@ -248,6 +261,8 @@ export class Hud {
     this.quest.update(frame, dt)
     this.prices.update(frame, dt)
     this.travel.update(frame)
+    this.rush.update(frame)
+    this.sky.update(frame)
     this.notices.update(frame, dt)
     this.radio.update(dt)
   }

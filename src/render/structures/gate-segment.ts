@@ -1,5 +1,5 @@
 import { GATE_RADIUS } from '../../sim/atlas.ts'
-import { ANCHORS } from '../../sim/solids.ts'
+import { ANCHORS } from '../../sim/landmarks/gate.ts'
 import { at, type HullBox, mostly } from '../ships/hulls/fittings.ts'
 import { evenly } from '../ships/kit/cladding.ts'
 import { createDice } from '../ships/kit/dice.ts'

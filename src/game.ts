@@ -2,6 +2,7 @@ import { Vector3 } from 'three'
 import { Sound } from './audio/sound.ts'
 import { FrameReader } from './hud/frame-reader.ts'
 import { Hud } from './hud/hud.ts'
+import { html } from './hud/svg.ts'
 import { Controls } from './input/controls.ts'
 import { CameraRig } from './render/camera-rig.ts'
 import { MapView } from './render/map-view.ts'
@@ -15,9 +16,11 @@ import type { Shipyard } from './render/ships/shipyard.ts'
 import type { Stage } from './render/stage.ts'
 import { Turntable } from './render/turntable.ts'
 import { WorldView } from './render/world-view.ts'
-import { hasProgress, type SaveFile } from './save.ts'
+import type { SaveFile } from './save.ts'
 import { loadSettings, saveSettings } from './settings.ts'
-import { systemOf } from './sim/atlas.ts'
+import { PLANETS, SYSTEMS, systemOf } from './sim/atlas.ts'
+import { buyPlan, craft, refine } from './sim/craft.ts'
+import { HUB, HUB_PRICES, moor } from './sim/hub.ts'
 import { marketAt } from './sim/market.ts'
 import { distance, type Vec3 } from './sim/math.ts'
 import { slotOf } from './sim/parts.ts'
@@ -27,26 +30,31 @@ import { refit, specOf } from './sim/ships.ts'
 import { acquire, improve, offersFor, ranksOf, sellCargo } from './sim/shop.ts'
 import { solidsOf } from './sim/solids.ts'
 import { noseOf } from './sim/targeting.ts'
+import { take } from './sim/trading-floor.ts'
 import { headingOf, systemPosition, travelPace } from './sim/travel.ts'
 import { tunnelDepth } from './sim/tunnel.ts'
-import type { Faction, PartId, PilotInput, PilotState, PlaceId, RaidStage, ShipState, World, WorldEvent } from './sim/types.ts'
+import type { Faction, Ore, PartId, PilotInput, PilotState, PlaceId, RaidStage, ShipState, World, WorldEvent } from './sim/types.ts'
 import { enlist, frontAt, isBattlefield } from './sim/war.ts'
 import { addPlayer, createWorld, STEP_SECONDS, stepWorld } from './sim/world.ts'
 import { Enlist } from './ui/enlist.ts'
-import { Hangar } from './ui/hangar.ts'
+import { Hub } from './ui/hub/hub.ts'
 import { LootReveal, REVEAL_SECONDS } from './ui/loot-reveal.ts'
 import { MapScreen } from './ui/map-screen.ts'
 import { readRealm } from './ui/realm.ts'
 import { PauseMenu } from './ui/pause-menu.ts'
 
-type Phase = 'hangar' | 'flying' | 'map' | 'paused'
+type Phase = 'docked' | 'flying' | 'map' | 'paused'
 
 /** Where every flight begins. */
-export const HOME: PlaceId = 'harbor'
+export const HOME: PlaceId = HUB
 const LAUNCH_SECONDS = 1.7
+/** How long it takes to go dark on arrival. The style sheet fades just as long. */
+const BLINK_SECONDS = 0.45
 /** After a longer freeze the game continues instead of catching up. */
 const MAX_FRAME_SECONDS = 0.1
 const AUTOSAVE_SECONDS = 15
+/** From this many radii on, a planet is worth a detailed map. */
+const APPROACH_RADII = 9
 /** Meters at which the pilot no longer feels a ship blow up. */
 const BLAST_RANGE = 1500
 /** The guns of a flagship are felt much farther away. */
@@ -56,7 +64,7 @@ const STAGE_SHAKES: Partial<Record<RaidStage, number>> = { waking: 0.7, opening:
 
 /** Connects rules, picture, HUD, controls and sound, and decides which of them run. */
 export class Game {
-  phase: Phase = 'hangar'
+  phase: Phase = 'docked'
   world: World
   /** Lets tests and demos fly the ship. Null leaves it to the player. */
   autopilot: ((world: World, id: number) => PilotInput) | null = null
@@ -73,8 +81,10 @@ export class Game {
   private readonly hud: Hud
   private readonly controls: Controls
   private readonly sound: Sound
-  private readonly hangar: Hangar
+  private readonly hub: Hub
   private readonly enlist: Enlist
+  /** The harbor master has taken over, and the screen is going dark. */
+  private docking = false
   /** Chosen since the last flight. Their commander wants to say hello. */
   private newSide: Faction | null = null
   private readonly pauseMenu: PauseMenu
@@ -98,6 +108,7 @@ export class Game {
   /** A jump somebody asked for since the last step. */
   private wish: PlaceId | null = null
   private wantsToTrade = false
+  private wantsToRush = false
   /** Parts the pilot already knows they can afford. */
   private knownOffers: PartId[] = []
 
@@ -122,6 +133,7 @@ export class Game {
       camera: () => this.phase === 'flying' && this.rig.toggle(),
       zoom: (notches) => this.rig.zoomBy(notches),
       jump: () => this.jumpToQuest(),
+      rush: () => (this.wantsToRush = true),
       map: () => this.openMap(),
       battle: () => this.joinBattle(),
       trade,
@@ -129,18 +141,23 @@ export class Game {
     })
     this.rig = new CameraRig(this.controls.look, matchMedia('(prefers-reduced-motion: reduce)').matches)
     this.reader = new FrameReader(stage.camera, this.view, this.rig)
-    this.hangar = new Hangar({
+    this.hub = new Hub({
       launch: () => this.fly(true),
       restart: () => this.startOver(),
-      look: (slot) => this.turntable.show(slot, this.hangar.headroom),
+      look: (slot) => this.turntable.show(slot, this.hub.room),
       preview: (part) => this.preview(part),
       acquire: (part) => this.acquire(part),
       improve: (part) => this.improve(part),
-      sellCargo: () => this.sellCargo(),
+      sell: (only) => this.sell(only),
+      refine: () => this.trade(() => refine(this.pilot)),
+      build: (part) => this.build(part),
+      buyPlan: (part) => this.trade(() => buyPlan(this.pilot, part)),
+      take: (id, hour) => this.trade(() => take(this.pilot, id, hour)),
+      now: secondsNow,
       changeSide: () => this.openEnlist(),
     })
     this.enlist = new Enlist({ join: (side) => this.join(side), close: () => this.closeEnlist() })
-    this.turntable = new Turntable(this.hangar.stage)
+    this.turntable = new Turntable(this.hub.stage)
     this.view.testStand.onShot = (gun) => this.sound.playGun(gun)
     this.mapScreen = new MapScreen({
       jump: (place) => this.leaveMap(place),
@@ -152,15 +169,15 @@ export class Game {
     })
     this.pauseMenu = new PauseMenu(this.settings, {
       resume: () => this.fly(true),
-      toHangar: () => this.returnToHangar(),
+      toHub: () => this.returnToCity(),
       change: (settings) => {
         saveSettings(settings)
         this.hud.setMaker(settings.maker)
         this.sound.setEnabled(settings.sound)
       },
     })
-    root.append(this.hud.element, this.controls.touch.element, this.loot.element, this.hangar.element, this.enlist.element, this.mapScreen.element, this.pauseMenu.element)
-    this.enterHangar()
+    root.append(this.hud.element, this.controls.touch.element, this.loot.element, this.hub.element, this.enlist.element, this.mapScreen.element, this.pauseMenu.element, html('div', 'blink'))
+    this.enterCity()
     this.watchDevice()
   }
 
@@ -188,7 +205,7 @@ export class Game {
 
   private setPhase(phase: Phase): void {
     this.phase = phase
-    for (const name of ['hangar', 'flying', 'map', 'paused'] as const) this.root.classList.toggle(`is-${name}`, phase === name)
+    for (const name of ['docked', 'flying', 'map', 'paused'] as const) this.root.classList.toggle(`is-${name}`, phase === name)
     this.root.classList.remove('is-map-ready')
     this.sound.setFlying(phase === 'flying')
     if (phase !== 'flying') {
@@ -206,7 +223,7 @@ export class Game {
       if (this.upright.matches) this.fliesUpright = true
       if (matchMedia('(pointer: fine)').matches) void this.controls.mouse.capture()
     }
-    if (this.phase === 'hangar') {
+    if (this.phase === 'docked') {
       this.view.testStand.stop()
       this.bridge.moveInto(this.pilot.fit.hull)
       const position = this.view.ships.get(this.myId)?.root.position ?? new Vector3()
@@ -256,7 +273,7 @@ export class Game {
       this.hud.setMaker(side)
       this.view.viewer = side
       this.saveFile.save(pilot)
-      this.hangar.refresh()
+      this.hub.refresh()
     }
     this.closeEnlist()
     this.sound.unlock()
@@ -276,7 +293,7 @@ export class Game {
   }
 
   private openMap(): void {
-    if (this.phase !== 'flying' || this.me.jump) return
+    if (this.phase !== 'flying' || this.me.jump || (this.me.rush && this.me.rush.phase !== 'fly')) return
     this.setPhase('map')
     const level = this.mapScreen.open({
       here: this.world.place,
@@ -298,11 +315,28 @@ export class Game {
     this.fly(true)
   }
 
-  private enterHangar(): void {
-    this.hangar.show(this.pilot, hasProgress(this.pilot))
-    this.turntable.show(null, this.hangar.headroom)
-    this.setPhase('hangar')
+  private enterCity(): void {
+    const { me, pilot } = this
+    moor(me)
+    refit(me, pilot.fit, ranksOf(pilot))
+    this.setPhase('docked')
+    this.hub.show(pilot)
+    this.turntable.show(null, this.hub.room)
     if (!this.pilot.faction) this.openEnlist()
+  }
+
+  /** The city takes over in the dark: the ship is gone from the dock and lies at its berth. */
+  private dock(): void {
+    if (this.docking) return
+    this.docking = true
+    this.root.classList.add('is-docking')
+    this.sound.playMounted()
+    window.setTimeout(() => {
+      this.docking = false
+      this.root.classList.remove('is-docking')
+      // Somebody may have opened the menu in the meantime, and paused ships do not dock.
+      if (this.phase === 'flying') this.enterCity()
+    }, BLINK_SECONDS * 1000)
   }
 
   /** The ship wears the part right away, but the pilot does not own it yet. */
@@ -336,20 +370,29 @@ export class Game {
     const { me, pilot } = this
     refit(me, pilot.fit, ranksOf(pilot))
     this.saveFile.save(pilot)
-    this.hangar.refresh()
+    this.hub.refresh()
     this.view.demonstrate(me.id, pilot.fit.hull, part, true)
     this.sound.playMounted()
   }
 
-  private sellCargo(): void {
+  private build(part: PartId): void {
+    if (craft(this.pilot, part)) this.finishWork(part)
+  }
+
+  private sell(only?: Ore): void {
+    this.trade(() => sellCargo(this.pilot, HUB_PRICES, only))
+  }
+
+  /** Whatever changes hands in the city, it is saved right away. */
+  private trade(deal: () => void): void {
     this.sound.unlock()
-    sellCargo(this.pilot)
+    deal()
     this.saveFile.save(this.pilot)
-    this.hangar.refresh()
+    this.hub.refresh()
     this.sound.playMoney()
   }
 
-  private returnToHangar(): void {
+  private returnToCity(): void {
     this.reload(this.pilot)
   }
 
@@ -368,23 +411,23 @@ export class Game {
     this.mapView.reset()
     this.rig.mode = 'outside'
     this.wish = null
-    this.enterHangar()
+    this.enterCity()
   }
 
   private watchDevice(): void {
     window.addEventListener('resize', () => {
       this.stage.resize()
-      this.turntable.resize(this.hangar.headroom)
+      this.turntable.resize(this.hub.room)
       this.root.classList.remove('is-map-ready')
     })
     window.addEventListener('pagehide', () => this.saveFile.save(this.pilot))
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.pause()
     })
-    // Turning the phone on its side takes off, holding it upright lands in the hangar.
+    // Turning the phone on its side takes off, holding it upright pauses the flight.
     this.upright.addEventListener('change', () => {
       if (this.fliesUpright) return
-      if (!this.upright.matches && this.phase === 'hangar' && !this.hangar.isWorkshopOpen) this.fly(false)
+      if (!this.upright.matches && this.phase === 'docked' && !this.hub.isDeskOpen) this.fly(false)
       else if (this.upright.matches && this.phase === 'flying') this.pause()
     })
     // After a take-off by turning the phone, sound has to wait for the first touch. Phones count it once the finger lifts.
@@ -429,8 +472,10 @@ export class Game {
       const input = order ?? this.controls.read(this.rig.sightOf(this.me))
       if (this.wish) input.jumpTo = this.wish
       if (this.wantsToTrade) input.trade = true
+      if (this.wantsToRush) input.rush = true
       this.wish = null
       this.wantsToTrade = false
+      this.wantsToRush = false
       this.react(stepWorld(this.world, new Map([[this.myId, input]])))
     }
     this.sinceSave += dt
@@ -476,11 +521,21 @@ export class Game {
         case 'jumpStarted':
           // The turn takes long enough to paint the destination in detail before it comes into sight.
           this.stage.space.prepare(event.to)
+          this.view.prepare(event.to)
           if (isBattlefield(event.to)) this.shipyard.prepareBattle()
           break
         case 'placeEntered':
           this.stage.enter(event.place)
           this.lookAhead()
+          break
+        case 'docked':
+          if (event.shipId === this.myId) this.dock()
+          break
+        case 'rushLaunched':
+          if (event.shipId === this.myId) this.rig.shake(0.5)
+          break
+        case 'rushStopped':
+          if (event.shipId === this.myId) this.rig.shake(0.35)
           break
         case 'spoilsTaken':
           if (event.shipId === this.myId && event.part) {
@@ -517,24 +572,24 @@ export class Game {
     const isFrozen = this.phase === 'paused' || mapView.active
     const dt = isFrozen ? 0 : elapsed
     const alpha = this.rest / STEP_SECONDS
-    this.launch = this.phase === 'hangar' ? 0 : Math.min(1, this.launch + dt / LAUNCH_SECONDS)
+    this.launch = this.phase === 'docked' ? 0 : Math.min(1, this.launch + dt / LAUNCH_SECONDS)
 
     if (me.fit) this.turntable.hold(me.fit.hull)
-    this.turntable.update(this.phase === 'hangar' ? dt : 0)
+    this.turntable.update(this.phase === 'docked' ? dt : 0)
     view.updateShips(world, alpha, dt)
     const ship = view.ships.get(me.id)
     if (!ship) return
     ship.showcase.turn.copy(this.turntable.turn)
     ship.showcase.amount = 1 - smooth(this.launch)
 
-    const pace = travelPace(me.jump)
+    const pace = travelPace(me)
     const depth = tunnelDepth(me.jump)
-    if (this.phase === 'hangar') this.turntable.frame(stage.camera, ship.root.position)
+    if (this.phase === 'docked') this.turntable.frame(stage.camera, ship.root.position)
     else rig.update(stage.camera, ship, me, pace, dt)
 
-    const isOnBridge = this.phase !== 'hangar' && rig.seated && me.alive && !mapView.active
+    const isOnBridge = this.phase !== 'docked' && rig.seated && me.alive && !mapView.active
     ship.root.visible = me.alive
-    copyVec(this.velocity, me.velocity).multiplyScalar(this.phase === 'hangar' ? 0 : 1)
+    copyVec(this.velocity, me.velocity).multiplyScalar(this.phase === 'docked' ? 0 : 1)
     this.locateViewer(alpha)
     stage.lookFrom(this.viewer, ship.root.position, elapsed, mapView.update(stage.camera, this.viewer, elapsed), depth)
     stage.scene.visible = !mapView.active
@@ -544,7 +599,7 @@ export class Game {
     view.updateSurroundings(world, alpha, dt, { position: ship.root.position, girth, heading: ship.heading, velocity: this.velocity, pace, tunnel })
     if (isOnBridge) this.bridge.update(stage.camera, stage.bridgeCamera, ship.root.position, ship.root.quaternion, stage.space.light)
     if (this.phase === 'map') this.updateMap()
-    else if (this.phase !== 'hangar') this.updateHud(me, dt)
+    else if (this.phase !== 'docked') this.updateHud(me, dt)
     stage.render(isOnBridge, dt)
   }
 
@@ -559,9 +614,20 @@ export class Game {
   private locateViewer(alpha: number): void {
     const { me, world } = this
     copyVec(this.viewer, systemPosition(world, me))
+    if (me.rush?.phase === 'fly') {
+      this.viewer.lerp(copyVec(this.lastViewer, systemPosition({ ...world, origin: world.lastOrigin }, me)), 1 - alpha)
+      this.approachPlanet()
+    }
     if (me.jump?.phase !== 'under way' || wayBetween(me.jump.from, me.jump.to) !== 'cruise') return
     const before = { ...me, jump: { ...me.jump, age: Math.max(0, me.jump.age - STEP_SECONDS) } }
     this.viewer.lerp(copyVec(this.lastViewer, systemPosition(world, before)), 1 - alpha)
+  }
+
+  /** A planet right ahead gets its detailed surface before it fills the view. */
+  private approachPlanet(): void {
+    const { origin, place } = this.world
+    const near = SYSTEMS[systemOf(place)].planets.find((id) => distance(PLANETS[id].position, origin) < PLANETS[id].radius * APPROACH_RADII)
+    if (near) this.stage.space.approach(near)
   }
 
   private updateMap(): void {

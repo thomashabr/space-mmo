@@ -1,5 +1,5 @@
 import { addScaled, normalize, type Vec3 } from '../math.ts'
-import type { GiantKind, LandmarkKind, Ore, PirateKind, PlanetId, Prices } from '../types.ts'
+import type { FlotsamKind, GiantKind, GroupKind, LandmarkKind, Ore, PirateKind, PlanetId, Prices, StoneKind } from '../types.ts'
 
 // The building blocks of a star system.
 //
@@ -27,19 +27,40 @@ export interface FieldSpec {
   density: number
   /** Chance that a block of cells on the plane holds a mountain. */
   mountains: number
+  /** Chance that a block of cells is full of rich rocks, for fields that are empty everywhere else. */
+  pockets?: number
+  /** Lumps, unless said otherwise. */
+  stones?: StoneKind
   ore: Ore
   /** Share of rocks worth mining. */
   richness: number
 }
 
-/** A mountain put somewhere on purpose, so that the first look at a place is a good one. */
-export interface PeakSpec {
+/** Somewhere in the view of whoever arrives. */
+export interface SightSpot {
   /** Degrees to the right of and above the way a ship arrives. */
   yaw: number
   pitch: number
   /** Meters from the point of arrival. */
   distance: number
+}
+
+/** A mountain put somewhere on purpose, so that the first look at a place is a good one. */
+export interface PeakSpec extends SightSpot {
   radius: number
+}
+
+/** Everything that floats around besides rocks, see src/sim/flotsam. */
+export interface DriftSpec {
+  /** Average number of single things in one cell on the plane of the place. */
+  density: number
+  /** What they are. The more often something is named, the more of it there is. */
+  loners: FlotsamKind[]
+  /** Chance that a block of cells on the plane holds a group. */
+  chance: number
+  groups: GroupKind[]
+  /** Groups put somewhere on purpose, for the same reason as peaks. `luck` throws the dice again if a group turns its worst side to whoever arrives. */
+  sights: (SightSpot & { group: GroupKind; luck?: number })[]
 }
 
 export interface LandmarkSpec {
@@ -64,6 +85,8 @@ export interface PlaceSpec {
   danger: number
   field: FieldSpec | null
   peaks: PeakSpec[]
+  /** Null where a battle or a boss needs all the room. */
+  drift: DriftSpec | null
   landmarks: LandmarkSpec[]
   /** What the station pays for a piece of ore, null where there is nobody to sell to. */
   market: Prices | null
@@ -85,6 +108,7 @@ export const EMPTY = {
   planet: null,
   field: null,
   peaks: [],
+  drift: null,
   landmarks: [],
   market: null,
   clearings: [],

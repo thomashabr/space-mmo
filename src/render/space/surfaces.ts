@@ -1,7 +1,7 @@
 import type { SurfaceKind } from '../../content/looks.ts'
 import { NOISE } from '../glsl.ts'
 
-// Five painters, one for every kind of planet. Each fills a `Surface` for a point
+// One painter for every kind of planet. Each fills a `Surface` for a point
 // on a unit sphere. They are slow and only run while the planet's maps are painted.
 
 const TOOLS = /* glsl */ `
@@ -116,6 +116,53 @@ void paint(vec3 p, out Surface s) {
   crowd *= 1.0 - smoothstep(0.3, 0.5, high);
   float lamps = smoothstep(0.06, 0.5, fbm(p * 70.0, 4)) + 0.5 * smoothstep(0.86, 0.97, ridged(p * 26.0 + warp * 4.0, 2) * 1.5);
   s.glow = clamp(crowd * lamps * 1.5, 0.0, 1.0);
+}
+`
+
+/** 0 abyss, 1 open sea, 2 currents, 3 lagoons, 4 reefs, 5 algae, 6 ice, 7 clouds */
+const OCEAN = /* glsl */ `
+void paint(vec3 p, out Surface s) {
+  vec3 warp = warpOf(p * 1.6, uSeed);
+  float fine = fbm(p * 15.0 + warp * 2.5, 6);
+  float depth = fbm(p * 1.3 + warp * 1.1 + uSeed, 7);
+  s.color = mix(uPalette[0], uPalette[1], smoothstep(-0.22, 0.26, depth + fine * 0.2));
+
+  // Without land in their way currents curl up into eddies as large as continents.
+  vec3 q = p + warpOf(p * 6.0, 210.0) * 0.045;
+  q = swirl(q, normalize(vec3(0.35, 0.4, 0.85)), 0.46, 4.4);
+  q = swirl(q, normalize(vec3(-0.75, -0.3, 0.6)), 0.4, -4.6);
+  q = swirl(q, normalize(vec3(-0.5, 0.45, -0.75)), 0.42, 4.2);
+  q = swirl(q, normalize(vec3(0.8, -0.4, -0.45)), 0.38, -4.0);
+  float current = fbm(q * vec3(2.6, 7.5, 2.6) + warp * 1.6 + 15.0, 8);
+  float threads = ridged(q * vec3(4.0, 11.0, 4.0) + warp * 2.0, 5);
+  s.color = mix(s.color, uPalette[2], smoothstep(0.0, 0.34, current + fine * 0.2) * 0.6);
+  float bloom = smoothstep(0.55, 0.95, threads + current * 0.8) * smoothstep(-0.1, 0.3, fbm(p * 2.3 + 77.0, 5));
+  s.color = mix(s.color, uPalette[5], bloom * 0.7);
+
+  // Rims of drowned craters reach up to the light and carry reefs.
+  float field = smoothstep(0.02, 0.24, fbm(p * 1.9 + 40.0, 5));
+  float ring = craters(p * 9.0 + warp * 0.6, 0.5) + craters(p * 21.0 + 5.0, 0.42) * 0.7;
+  float lagoon = smoothstep(0.01, 0.1, -ring) * field;
+  float reef = smoothstep(0.05, 0.16, ring + fine * 0.08) * field;
+  s.color = mix(s.color, uPalette[3], clamp(lagoon * 0.85 + smoothstep(0.0, 0.06, ring) * field * 0.6, 0.0, 1.0));
+  s.color = mix(s.color, uPalette[4], reef * 0.7);
+  float cold = smoothstep(0.88, 0.91, abs(p.y) + fbm(p * 5.0 + 7.0, 7) * 0.13);
+  s.color = mix(s.color, uPalette[6], cold);
+  s.color *= 1.0 + fine * 0.25;
+  s.height = fine * 0.05 + threads * 0.02 + cold * 0.08;
+  s.gloss = (1.0 - cold) * (1.0 - reef * 0.7);
+
+  vec3 ragged = p + warpOf(p * 7.0, 300.0) * 0.035;
+  vec3 c = swirl(ragged, normalize(vec3(-0.2, 0.36, 0.9)), 0.3, 4.6);
+  c = swirl(c, normalize(vec3(0.9, -0.36, 0.2)), 0.28, -4.4);
+  c = swirl(c, normalize(vec3(-0.6, -0.5, -0.6)), 0.34, -4.0);
+  vec3 stream = warpOf(c * vec3(1.8, 2.8, 1.8), 140.0);
+  float thick = fbm(c * vec3(2.4, 4.8, 2.4) + stream * 2.6 + 11.0, 9);
+  float wisps = fbm(c * vec3(8.0, 14.0, 8.0) + stream * 6.0 + 41.0, 8);
+  s.cover = clamp(smoothstep(0.02, 0.42, thick + wisps * 0.3) * (0.7 + 0.6 * wisps), 0.0, 1.0) * 0.92;
+
+  // Plankton lights up wherever a current stirs the water.
+  s.glow = clamp(smoothstep(0.42, 1.0, threads + current * 0.7) * (0.45 + fine * 1.6) + reef * 0.35, 0.0, 1.0) * (1.0 - cold);
 }
 `
 
@@ -235,6 +282,54 @@ void paint(vec3 p, out Surface s) {
 }
 `
 
+/** 0 shell, 1 its shade, 2 stains, 3 speckles, 4 cracks, 5 blush, 6 glaze, 7 dust in the pores */
+const EGGSHELL = /* glsl */ `
+// Drops of color with ragged edges that ran a little before they dried.
+float speckles(vec3 p, float share) {
+  ivec3 cell = ivec3(floor(p));
+  float sum = 0.0;
+  float ragged = fbm(p * 2.6, 4) * 0.5;
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    ivec3 c = cell + ivec3(x, y, z);
+    vec3 dice = cellVector(c) * 0.5 + 0.5;
+    if (fract(dice.z * 7.31) > share) continue;
+    float size = mix(0.1, 0.42, dice.x * dice.x * dice.x);
+    float d = distance(p, vec3(c) + 0.25 + dice.yzx * 0.5) + ragged * size;
+    sum = max(sum, (1.0 - smoothstep(size * 0.72, size, d)) * (0.5 + 0.5 * dice.y));
+  }
+  return sum;
+}
+void paint(vec3 p, out Surface s) {
+  vec3 warp = warpOf(p * 1.4, uSeed);
+  float fine = fbm(p * 26.0 + warp * 2.0, 6);
+  float broad = fbm(p * 1.5 + warp + uSeed, 6);
+  s.color = mix(uPalette[0], uPalette[1], smoothstep(-0.25, 0.3, broad + fine * 0.35));
+  s.color = mix(s.color, uPalette[5], smoothstep(-0.05, 0.42, fbm(p * 1.1 + warp * 1.6 + 40.0, 6)) * 0.55);
+  s.color = mix(s.color, uPalette[2], smoothstep(0.12, 0.5, fbm(p * 3.2 + warp * 2.0 + 90.0, 7) + fine * 0.2) * 0.4);
+
+  float crowd = smoothstep(-0.3, 0.3, fbm(p * 1.8 + 12.0, 4));
+  float specks = speckles(p * 5.0 + warp * 0.8, 0.4) * crowd;
+  specks = max(specks, speckles(p * 13.0 + warp, 0.45) * (0.25 + 0.75 * crowd));
+  specks = max(specks, speckles(p * 31.0, 0.5) * 0.8);
+  s.color = mix(s.color, uPalette[3], specks * 0.82);
+
+  // A net of cracks, finer in some places than in others.
+  vec2 large = plates(p * 3.4 + warp * 0.35 + warpOf(p * 14.0, 20.0) * 0.05);
+  vec2 small = plates(p * 9.0 + warp * 0.6 + warpOf(p * 30.0, 50.0) * 0.06);
+  float crazed = smoothstep(0.0, 0.3, fbm(p * 1.7 + 60.0, 4));
+  float cracks = max(1.0 - smoothstep(0.004, 0.026, large.y - large.x), (1.0 - smoothstep(0.004, 0.03, small.y - small.x)) * crazed);
+  s.color = mix(s.color, uPalette[4], cracks * 0.8);
+  float pores = smoothstep(0.1, 0.45, fbm(p * 90.0, 3));
+  s.color = mix(s.color, uPalette[7], pores * 0.4);
+  s.color = mix(s.color, uPalette[6], smoothstep(0.1, 0.5, -broad - fine * 0.3) * 0.5);
+  s.color *= 1.0 + fine * 0.2;
+  s.height = broad * 0.1 + fine * 0.05 - cracks * 0.05 - pores * 0.012 + specks * 0.006;
+  s.gloss = 0.32 * (1.0 - cracks) * (1.0 - specks * 0.5);
+  s.cover = 0.0;
+  s.glow = 0.0;
+}
+`
+
 /** All eight colors are bands of clouds from south to north. The fifth one also fills the great storm. */
 const GAS = /* glsl */ `
 vec3 bandColor(float t) {
@@ -276,7 +371,141 @@ void paint(vec3 p, out Surface s) {
 }
 `
 
-const PAINTERS: Record<SurfaceKind, string> = { living: LIVING, desert: DESERT, lava: LAVA, ice: ICE, gas: GAS }
+/** 0 glaze, 1 its shade, 2 thin paint, 3 cobalt, 4 where paint gathered, 5 cracks, 6 haze, 7 bare clay */
+const CHINA = /* glsl */ `
+const float TAU = 6.2831853;
+// A stroke of the brush leaves more paint along its edges.
+float stroke(float off, float half_) {
+  float at = abs(off) / half_;
+  return (1.0 - smoothstep(0.86, 1.0, at)) * (0.72 + 0.28 * at * at);
+}
+float inside(float edge, float soft) {
+  return smoothstep(0.0, soft, edge);
+}
+// Two lines, a thick one and a thin one.
+float border(float at, float side) {
+  return max(stroke(at, 0.011), stroke(at - 0.028 * side, 0.0045));
+}
+float lattice(vec2 q) {
+  float a = fract(q.x + q.y) - 0.5, b = fract(q.x - q.y) - 0.5;
+  float lines = max(stroke(a, 0.055), stroke(b, 0.055));
+  float dot_ = 1.0 - smoothstep(0.13, 0.16, length(vec2(fract(q.x + q.y + 0.5) - 0.5, fract(q.x - q.y + 0.5) - 0.5)));
+  return max(lines, dot_ * 0.9);
+}
+// A pointed leaf that stands on the lower edge, with a smaller one inside. x is -0.5 to 0.5, y 0 to 1.
+float leaf(vec2 q) {
+  float wide = 0.45 * pow(max(1.0 - pow(max(q.y, 0.0), 1.7), 0.0), 0.62) * smoothstep(-0.02, 0.1, q.y);
+  float edge = wide - abs(q.x);
+  float sum = stroke(edge - 0.035, 0.03) * step(0.0, q.y);
+  sum = max(sum, stroke(edge - 0.105, 0.012) * step(0.12, q.y));
+  sum = max(sum, inside(edge - 0.15, 0.02) * (0.36 + 0.3 * q.y));
+  sum = max(sum, stroke(q.x, 0.012) * step(0.0, edge - 0.1) * step(q.y, 0.7));
+  float ribs = fract(q.y * 7.0 - abs(q.x) * 6.0) - 0.5;
+  return max(sum, stroke(ribs, 0.13) * step(0.0, edge - 0.17) * 0.85);
+}
+// A wave that rolls over, again and again.
+float wave(vec2 q) {
+  vec2 c = q - vec2(0.02, 0.56);
+  float r = length(c);
+  float turn = atan(c.y, c.x) / TAU;
+  float curl = stroke(fract(r * 2.9 - turn + 0.12) - 0.5, 0.17) * (1.0 - smoothstep(0.4, 0.46, r));
+  float swell = inside(0.17 + 0.05 * cos(q.x * TAU) - q.y, 0.03) * 0.7;
+  return max(curl, swell);
+}
+float bloom(vec2 q, float petals, float phase) {
+  float r = length(q);
+  float a = atan(q.y, q.x) + phase;
+  float sum = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float size = 1.0 - float(i) * 0.3;
+    float edge = size * (0.82 + 0.18 * pow(abs(cos(a * petals * 0.5 + float(i) * 1.1)), 0.7)) - r;
+    float fill = inside(edge, 0.03);
+    sum = mix(sum, 0.16 + 0.42 * smoothstep(0.34, 0.0, edge), fill);
+    sum = max(sum, stroke(edge - 0.03, 0.034));
+    float creases = abs(sin(a * petals * 0.5 + float(i) * 1.1));
+    sum = max(sum, stroke(1.0 - creases, 0.1) * fill * step(r, size) * step(size - 0.27, r) * 0.8);
+  }
+  return max(sum, 1.0 - smoothstep(0.12, 0.15, r));
+}
+// Leaves along a stem that winds between the flowers.
+float vine(float u, float v) {
+  float swing = 0.3 * sin(u * TAU);
+  float sum = stroke(v - swing, 0.028);
+  for (int i = 0; i < 6; i++) {
+    float at = (float(i) + 0.5) / 6.0;
+    float side = mod(float(i), 2.0) * 2.0 - 1.0;
+    vec2 q = vec2(fract(u - at + 0.5) - 0.5, v - 0.3 * sin(at * TAU)) * vec2(2.0, 1.0);
+    q.y *= side;
+    float lean = 0.9;
+    q = vec2(q.x * cos(lean) + q.y * sin(lean), q.y * cos(lean) - q.x * sin(lean)) - vec2(0.24, 0.0);
+    float edge = 0.085 * (1.0 - pow(abs(q.x) / 0.24, 1.8)) - abs(q.y);
+    if (abs(q.x) < 0.24) sum = max(sum, max(inside(edge, 0.012) * (0.45 + 0.4 * step(0.0, q.y)), stroke(q.y, 0.008)));
+  }
+  return sum;
+}
+void paint(vec3 p, out Surface s) {
+  vec3 warp = warpOf(p * 1.6, uSeed);
+  float fine = fbm(p * 24.0 + warp * 2.0, 6);
+  // No hand is perfectly steady.
+  float latitude = asin(clamp(p.y, -1.0, 1.0)) + fbm(p * 6.0 + 5.0, 3) * 0.012;
+  float around = atan(p.z, p.x) / TAU + fbm(p * 6.0 + 55.0, 3) * 0.002;
+  float side = latitude < 0.0 ? -1.0 : 1.0;
+  float up = abs(latitude);
+  float ink = max(max(border(up - 0.31, 1.0), border(up - 0.55, -1.0)), max(border(up - 0.92, 1.0), border(up - 1.16, -1.0)));
+  if (up < 0.3) {
+    float cells = 8.0;
+    float u = around * cells;
+    vec2 q = vec2(fract(u) - 0.5, latitude / 0.3);
+    // One flower above the stem, the next one below it.
+    ink = max(ink, vine(u, q.y));
+    vec2 upper = vec2((fract(u + 0.25) - 0.5) * 2.62, q.y + 0.34);
+    vec2 lower = vec2((fract(u + 0.75) - 0.5) * 2.62, q.y - 0.34);
+    for (int i = 0; i < 2; i++) {
+      vec2 f = (i == 0 ? upper : lower) / 0.52;
+      float d = length(f);
+      if (d < 1.12) ink = d < 1.02 ? bloom(f, i == 0 ? 8.0 : 6.0, float(i)) : 0.0;
+    }
+  } else if (up > 0.345 && up < 0.515) {
+    ink = max(ink, lattice(vec2(around * 90.0, (up - 0.345) / 0.17 * 2.5)));
+  } else if (up > 0.56 && up < 0.91) {
+    float count = side > 0.0 ? 24.0 : 18.0;
+    vec2 q = vec2(fract(around * count) - 0.5, (up - 0.565) / 0.33);
+    ink = max(ink, leaf(q));
+    vec2 between = vec2(fract(around * count + 0.5) - 0.5, (q.y - 0.42) / 0.62);
+    float free = step(0.45 * pow(max(1.0 - pow(max(q.y, 0.0), 1.7), 0.0), 0.62), abs(q.x));
+    ink = max(ink, leaf(between) * free * 0.8);
+  } else if (up > 0.955 && up < 1.125) {
+    ink = max(ink, wave(vec2(fract(around * 26.0 * side) - 0.5, (up - 0.955) / 0.17)));
+  } else if (up > 1.17) {
+    float r = (1.5707963 - up) / 0.4;
+    ink = max(ink, bloom(vec2(cos(around * TAU), sin(around * TAU)) * r * 1.06, 14.0, 0.0));
+  }
+  // Paint soaked in more here and less there, and the oldest parts have worn off.
+  float soaked = 0.86 + fbm(p * 9.0 + 70.0, 5) * 0.9 + fine * 0.3;
+  float worn = smoothstep(0.24, 0.5, fbm(p * 2.4 + warp * 1.4 + 33.0, 7) + fine * 0.2);
+  ink = clamp(ink * soaked, 0.0, 1.0) * (1.0 - worn * 0.8);
+  vec3 glaze = mix(uPalette[0], uPalette[1], smoothstep(-0.2, 0.35, fbm(p * 1.8 + warp + uSeed, 6)));
+  vec3 paint_ = mix(uPalette[2], uPalette[3], smoothstep(0.25, 0.75, ink));
+  paint_ = mix(paint_, uPalette[4], smoothstep(0.8, 1.0, ink));
+  s.color = mix(glaze, paint_, smoothstep(0.0, 0.3, ink));
+
+  vec2 net = plates(p * 7.0 + warp * 0.5 + warpOf(p * 22.0, 20.0) * 0.06);
+  float crazed = smoothstep(-0.08, 0.2, fbm(p * 1.5 + 60.0, 4));
+  float cracks = (1.0 - smoothstep(0.004, 0.022, net.y - net.x)) * crazed;
+  s.color = mix(s.color, uPalette[5], cracks * 0.75);
+  // Here and there a splinter came off.
+  float chipped = smoothstep(0.012, 0.03, -craters(p * 5.0 + 9.0, 0.1) - 0.2 + fine * 0.06);
+  s.color = mix(s.color, uPalette[7] * (0.8 + fine), chipped);
+  s.height = fine * 0.008 - cracks * 0.03 - chipped * 0.14 + ink * 0.004;
+  s.gloss = 0.6 * (1.0 - chipped) * (1.0 - cracks);
+  vec3 stream = warpOf(p * vec3(1.6, 3.4, 1.6), 140.0);
+  float haze = fbm(p * vec3(2.2, 7.0, 2.2) + stream * 2.2 + 11.0, 8);
+  s.cover = smoothstep(0.16, 0.6, haze) * 0.5;
+  s.glow = 0.0;
+}
+`
+
+const PAINTERS: Record<SurfaceKind, string> = { living: LIVING, ocean: OCEAN, desert: DESERT, lava: LAVA, ice: ICE, gas: GAS, eggshell: EGGSHELL, china: CHINA }
 
 const program = (kind: SurfaceKind, output: string): string => /* glsl */ `
 varying vec2 vUv;

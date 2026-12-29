@@ -1,13 +1,15 @@
 import { GROWTH_PER_LEVEL, type ShipSpec, SHIPS } from './config.ts'
 import { addScaled, distance, FORWARD, lookRotation, normalize, rotate, scale, UP, type Vec3, vec3 } from './math.ts'
 import { applyFit, FACTORY_RANKS } from './parts.ts'
-import type { Faction, Fit, Mount, Ranks, ShipKind, ShipState, Team, World } from './types.ts'
+import { applyClan, CLANS } from './encounters/clans.ts'
+import type { Faction, Fit, Mount, Ranks, ShipKind, ShipState, SystemId, Team, World } from './types.ts'
 
-type Design = Pick<ShipState, 'kind' | 'level'> & Partial<Pick<ShipState, 'fit' | 'ranks'>>
+type Design = Pick<ShipState, 'kind' | 'level'> & Partial<Pick<ShipState, 'fit' | 'ranks' | 'clan'>>
 
 const fitted = new Map<string, ShipSpec>()
 /** Everybody else, by kind and level. A battle asks for them thousands of times per second. */
 const standard: Partial<Record<ShipKind, ShipSpec[]>> = {}
+const raiders: Partial<Record<SystemId, Partial<Record<ShipKind, ShipSpec[]>>>> = {}
 
 function grow(base: ShipSpec, level: number): ShipSpec {
   const growth = 1 + (level - 1) * GROWTH_PER_LEVEL
@@ -21,7 +23,8 @@ function grow(base: ShipSpec, level: number): ShipSpec {
 }
 
 /** What this very ship can do. Higher levels are tougher and hit harder, how it flies depends on its parts. */
-export function specOf({ kind, level, fit, ranks }: Design): ShipSpec {
+export function specOf({ kind, level, fit, ranks, clan }: Design): ShipSpec {
+  if (clan) return (((raiders[clan] ??= {})[kind] ??= [])[level] ??= grow(applyClan(SHIPS[kind], CLANS[clan]), level))
   if (!fit) return ((standard[kind] ??= [])[level] ??= grow(SHIPS[kind], level))
   const own = ranks ?? FACTORY_RANKS
   const key = `${kind} ${own.hull} ${level} ${fit.gun} ${own.gun} ${fit.engine} ${own.engine}`
@@ -40,6 +43,7 @@ interface NewShip {
   kind: ShipKind
   team: Team
   faction?: Faction | null
+  clan?: SystemId | null
   level: number
   position: Vec3
   heading: Vec3
@@ -48,14 +52,15 @@ interface NewShip {
   mount?: Mount
 }
 
-export function createShip(id: number, { kind, team, faction = null, level, position, heading, fit = null, ranks = null, mount }: NewShip): ShipState {
-  const spec = specOf({ kind, level, fit, ranks })
+export function createShip(id: number, { kind, team, faction = null, clan = null, level, position, heading, fit = null, ranks = null, mount }: NewShip): ShipState {
+  const spec = specOf({ kind, level, fit, ranks, clan })
   const orientation = lookRotation(heading)
   return {
     id,
     kind,
     team,
     faction,
+    clan,
     level,
     fit,
     ranks,
@@ -84,6 +89,7 @@ export function createShip(id: number, { kind, team, faction = null, level, posi
     beam: null,
     drilled: 0,
     jump: null,
+    rush: null,
     warp: null,
     heat: 0,
     offence: 0,
@@ -108,7 +114,7 @@ export function addShip(world: World, ship: NewShip): ShipState {
 }
 
 /** A ship under way is between places: nobody can see it, hit it or bump into it. */
-export const isPresent = (ship: ShipState): boolean => ship.alive && !ship.warp && ship.jump?.phase !== 'under way'
+export const isPresent = (ship: ShipState): boolean => ship.alive && !ship.warp && ship.jump?.phase !== 'under way' && (!ship.rush || ship.rush.phase === 'charge')
 
 /** Middles of the spheres that stand for a hull. All of them have the radius of the ship. */
 export function spheresOf(ship: ShipState): Vec3[] {

@@ -1,0 +1,93 @@
+/* Two kinds of buttons, and no others: a filled one for what the screen is about, an outlined one for the rest. */
+
+.action,
+.quiet {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+}
+
+.action {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 26px;
+  overflow: hidden;
+  font-size: 17px;
+  color: var(--night);
+  background: var(--ink);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+/* Without a second word the first one stands in the middle. */
+.action:has(.action__value:empty) {
+  justify-content: center;
+}
+
+.action__value:empty {
+  display: none;
+}
+
+.action__label,
+.action__value {
+  position: relative;
+}
+
+.action__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.action[aria-disabled='true'] {
+  color: var(--ink-2);
+  cursor: default;
+  background: rgb(243 241 236 / 0.08);
+}
+
+/* How far the pilot has got. */
+.action[aria-disabled='true']::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: rgb(243 241 236 / 0.13);
+  transform: scaleX(var(--progress));
+  transform-origin: 0 50%;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.quiet {
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  transition: box-shadow 0.2s;
+}
+
+.quiet:disabled {
+  color: var(--ink-3);
+  cursor: default;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+@media (hover: hover) {
+  .action[aria-disabled='false']:hover {
+    background: #fff;
+  }
+
+  .quiet:not(:disabled):hover {
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+}
+
+.action[aria-disabled='false']:active,
+.quiet:not(:disabled):active {
+  transform: scale(0.98);
+}

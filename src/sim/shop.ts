@@ -80,9 +80,9 @@ export function salesOf(pilot: PilotState): Sale[] {
 
 export const valueOf = (sales: readonly Sale[], prices: Prices = ORE_PRICES): number => sales.reduce((sum, { item, amount }) => sum + amount * prices[item], 0)
 
-/** Sells everything the pilot can spare and says for how much. */
-export function sellCargo(pilot: PilotState, prices: Prices = ORE_PRICES): number {
-  const sales = salesOf(pilot)
+/** Sells everything the pilot can spare, or only one kind of ore, and says for how much. */
+export function sellCargo(pilot: PilotState, prices: Prices = ORE_PRICES, only?: Ore): number {
+  const sales = salesOf(pilot).filter(({ item }) => !only || item === only)
   const money = valueOf(sales, prices)
   pilot.money += money
   for (const { item, amount } of sales) pilot.cargo[item] -= amount

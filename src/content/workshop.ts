@@ -1,9 +1,7 @@
 // Names of everything the workshop knows and one sentence about each.
 // What the parts do and what they cost is written in src/sim/parts.ts.
 
-import type { PartId, Slot } from '../sim/types.ts'
-
-export const SLOT_NAMES: Record<Slot, string> = { hull: 'Ship', gun: 'Guns', engine: 'Engines', coat: 'Paint' }
+import type { PartId } from '../sim/types.ts'
 
 export const PART_TEXTS: Record<PartId, { name: string; detail: string }> = {
   ironclad: { name: 'Ironclad', detail: 'Two jaws around a cannon and a deck full of turrets. Room for 40 pieces of cargo.' },
@@ -33,7 +31,6 @@ export const PART_TEXTS: Record<PartId, { name: string; detail: string }> = {
 }
 
 export const WORKSHOP = {
-  back: 'Back to the hangar',
   /** What the arcs around a part mean, in the order in which they are drawn. */
   traits: { armor: 'Armor', impact: 'Damage', reach: 'Range', cadence: 'Fire rate', speed: 'Speed', agility: 'Agility', energy: 'Energy' },
   onlyLooks: 'Paint changes nothing but the looks.',
@@ -48,17 +45,15 @@ export const WORKSHOP = {
   /** Not for sale. */
   trophy: 'Beat the Firebird',
   /** Below a part in the row. */
-  onShip: 'mounted',
-  inHangar: 'owned',
-  toWin: 'raid only',
+  onShip: 'In use',
+  owned: 'Owned',
+  toWin: 'Raid only',
   /** Said when it comes out of the egg. */
   won: 'Mounted on your ship. Nobody sells this.',
-  level: (level: number) => `level ${level}`,
+  level: (level: number) => `Level ${level}`,
   /** Rank 1 goes without saying. */
   rank: (rank: number) => ['', 'II', 'III', 'IV', 'V'][rank - 1] ?? '',
   recipe: 'It takes',
-  /** Stations pay more, but one has to fly there. */
-  sellCargo: 'Sell cargo to a courier for',
   /** Said by the dispatcher when the pilot has earned enough for something better. */
-  offer: (part: string) => `You have the carats for the ${part}. The pause menu takes you to the hangar.`,
+  offer: (part: string) => `You have the carats for the ${part}. They have it at the Chandelier.`,
 } as const

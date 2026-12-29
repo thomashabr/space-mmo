@@ -17,7 +17,12 @@ export const places = {
     planet: 'marble',
     arrival: { position: vec3(0, 60, 0), heading: vec3(-0.122, -0.02, 0.992) },
     danger: 2,
-    field: { axis: DISC, thickness: 420, density: 2.2, mountains: 0.9, ore: 'iron', richness: 0.28 },
+    drift: {
+      density: 0.14, loners: ['comet', 'satellite', 'pod'],
+      chance: 0.26, groups: ['comets', 'spill', 'train'],
+      sights: [{ group: 'comets', yaw: -12, pitch: 11, distance: 900 }],
+    },
+    field: { axis: DISC, thickness: 420, density: 0.72, mountains: 0.5, ore: 'iron', richness: 0.34 },
     peaks: [
       { yaw: 38, pitch: -13, distance: 600, radius: 190 },
       { yaw: 21, pitch: 12, distance: 1800, radius: 310 },
@@ -33,7 +38,12 @@ export const places = {
     planet: 'rattle',
     arrival: { position: vec3(0, 400, 0), heading: vec3(-0.409, -0.05, 0.912) },
     danger: 3,
-    field: { axis: planets.rattle.axis, thickness: 260, density: 1.7, mountains: 0.22, ore: 'ice', richness: 0.3 },
+    drift: {
+      density: 0.16, loners: ['snowflake', 'snowflake', 'comet'],
+      chance: 0.32, groups: ['flurry', 'flurry', 'comets'],
+      sights: [{ group: 'flurry', yaw: 10, pitch: -8, distance: 480 }],
+    },
+    field: { axis: planets.rattle.axis, thickness: 260, density: 0.8, mountains: 0.15, ore: 'ice', richness: 0.38 },
     peaks: [
       { yaw: -39, pitch: 7, distance: 640, radius: 195 },
       { yaw: -21, pitch: -9, distance: 2100, radius: 250 },

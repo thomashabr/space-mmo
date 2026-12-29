@@ -15,7 +15,12 @@ export const places = {
     planet: 'tick',
     arrival: { position: vec3(0, 60, 0), heading: vec3(-0.476, -0.02, 0.879) },
     danger: 8,
-    field: { axis: normalize(vec3(-0.1, 1, 0.1)), thickness: 520, density: 0.9, mountains: 0.55, ore: 'crystal', richness: 0.34 },
+    drift: {
+      density: 0.16, loners: ['gear', 'satellite', 'gear'],
+      chance: 0.32, groups: ['clockwork', 'graveyard', 'clockwork'],
+      sights: [{ group: 'clockwork', luck: 11, yaw: -14, pitch: 6, distance: 520 }],
+    },
+    field: { axis: normalize(vec3(-0.1, 1, 0.1)), thickness: 520, density: 0.46, mountains: 0.34, ore: 'crystal', richness: 0.4 },
     peaks: [
       { yaw: 42, pitch: -15, distance: 620, radius: 190 },
       { yaw: -9, pitch: 14, distance: 2400, radius: 340 },
@@ -33,7 +38,12 @@ export const places = {
     planet: 'tock',
     arrival: { position: vec3(0, 60, 0), heading: vec3(0.918, -0.02, 0.396) },
     danger: 9,
-    field: { axis: normalize(vec3(0.2, 1, 0.1)), thickness: 560, density: 0.5, mountains: 0.4, ore: 'glass', richness: 0.34 },
+    drift: {
+      density: 0.14, loners: ['gear', 'hulk', 'pod'],
+      chance: 0.28, groups: ['clockwork', 'graveyard'],
+      sights: [{ group: 'clockwork', yaw: 18, pitch: -7, distance: 640 }],
+    },
+    field: { axis: normalize(vec3(0.2, 1, 0.1)), thickness: 560, density: 0.28, mountains: 0.26, ore: 'glass', richness: 0.4 },
     peaks: [
       { yaw: -41, pitch: 10, distance: 620, radius: 205 },
       { yaw: -15, pitch: -11, distance: 2100, radius: 300 },

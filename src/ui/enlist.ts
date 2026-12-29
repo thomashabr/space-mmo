@@ -5,6 +5,7 @@ import { Hologram } from '../hud/hologram.ts'
 import { html } from '../hud/svg.ts'
 import type { Faction, PilotState } from '../sim/types.ts'
 import { CAPITALS, FRONTS, ownerOf } from '../sim/war.ts'
+import { ActionButton, quietButton } from './action-button.ts'
 import { sideMark } from './side-mark.ts'
 
 const SIDES_IN_ORDER: readonly Faction[] = ['vela', 'mara']
@@ -34,9 +35,7 @@ export class Enlist {
 
   constructor(actions: EnlistActions) {
     this.cards = SIDES_IN_ORDER.map((side) => createCard(side, () => actions.join(side)))
-    this.back = html('button', 'text-button enlist__back', ENLIST_TEXTS.back)
-    this.back.type = 'button'
-    this.back.addEventListener('click', actions.close)
+    this.back = quietButton(ENLIST_TEXTS.back, actions.close, 'enlist__back')
     this.element = html(
       'section',
       'enlist',
@@ -78,9 +77,9 @@ function createCard(side: Faction, onJoin: () => void): SideCard {
   const { name, commander, detail, quote, flagship, join } = SIDES[side]
   const hologram = new Hologram()
   const holdings = html('dd', '')
-  const button = html('button', 'enlist__join', join)
-  button.type = 'button'
-  button.addEventListener('click', onJoin)
+  const button = new ActionButton(onJoin)
+  button.show({ label: join })
+  button.element.classList.add('enlist__join')
   const facts = html(
     'dl',
     'enlist__facts',
@@ -98,7 +97,7 @@ function createCard(side: Faction, onJoin: () => void): SideCard {
       html('p', 'enlist__detail', detail),
       html('blockquote', 'enlist__quote', html('p', '', quote), html('cite', '', commander.name)),
       facts,
-      button,
+      button.element,
     ),
   )
   element.dataset.side = side

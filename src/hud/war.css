@@ -37,6 +37,41 @@
   opacity: 1;
 }
 
+.order {
+  position: absolute;
+  top: calc(100% + var(--small) * 1.1);
+  left: 50%;
+  display: flex;
+  gap: 0.9em;
+  align-items: baseline;
+  font-size: var(--title);
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -6px);
+  transition:
+    opacity 0.35s,
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.order.is-shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.order__title {
+  color: var(--quest);
+}
+
+.order__count:empty {
+  display: none;
+}
+
+.order__count,
+.order__clock {
+  color: var(--soft);
+}
+
 /* A bright cloud behind them would swallow the thin lines. */
 .war::before {
   position: absolute;
@@ -67,8 +102,7 @@
 
 .war__name {
   font-size: calc(var(--title) * 1.12);
-  font-weight: var(--name-weight);
-  font-stretch: var(--name-stretch);
+  font-weight: 500;
   color: var(--side);
 }
 
@@ -120,14 +154,14 @@
 
 .war__title {
   font-size: calc(var(--title) * 0.94);
-  font-weight: 520;
+  font-weight: 500;
   color: var(--quest);
 }
 
 .war__clock {
   min-width: 2.9em;
   font-size: calc(var(--digits) * 1.36);
-  font-weight: 470;
+  font-weight: 400;
   letter-spacing: -0.02em;
   text-align: center;
 }
@@ -156,7 +190,7 @@
 .flagship__note {
   overflow: hidden;
   font-size: var(--small);
-  font-weight: 520;
+  font-weight: 500;
   color: var(--quest);
   text-overflow: ellipsis;
   white-space: nowrap;

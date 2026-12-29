@@ -1,0 +1,56 @@
+/* Planets and places in the sky, while the ship crosses a system. */
+
+.sky-marks {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.sky-marks.is-shown {
+  opacity: 1;
+}
+
+.sky-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.sky-mark__dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+}
+
+.sky-mark[data-kind='station'] .sky-mark__dot {
+  background: var(--friend);
+  border-color: var(--friend);
+}
+
+/* Planets can be seen anyway, they only need a name. */
+.sky-mark[data-kind='planet'] .sky-mark__dot {
+  display: none;
+}
+
+.sky-mark__words {
+  position: absolute;
+  top: -0.6em;
+  left: 14px;
+  display: grid;
+  gap: 0.15em;
+  white-space: nowrap;
+}
+
+.sky-mark__name {
+  font-weight: 500;
+}
+
+.sky-mark__detail {
+  opacity: 0.6;
+}
+
+.sky-mark.is-bare .sky-mark__words {
+  display: none;
+}

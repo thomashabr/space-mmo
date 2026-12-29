@@ -3,7 +3,7 @@ import { type Device, type DeviceState, type Turn } from './device.ts'
 
 /** Physical key positions, so WASD stays in place on a Czech keyboard too. */
 const HANDLED = new Set([
-  'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyV', 'KeyJ', 'KeyB', 'KeyM', 'KeyT', 'Space', 'ShiftLeft', 'ShiftRight',
+  'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyV', 'KeyC', 'KeyJ', 'KeyB', 'KeyM', 'KeyT', 'Space', 'ShiftLeft', 'ShiftRight',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
 ])
 /** Radians per second with an arrow held down. */

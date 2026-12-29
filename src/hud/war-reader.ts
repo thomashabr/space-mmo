@@ -8,7 +8,7 @@ import { specOf } from '../sim/ships.ts'
 import type { Faction, GiantState, PilotState, ShipState, WarState, World } from '../sim/types.ts'
 import { enemyOf, frontAt, hasWon } from '../sim/war.ts'
 import type { Outline } from './flock-reader.ts'
-import type { FlagshipMark, FrontInfo, SideInfo, WarInfo } from './frame.ts'
+import type { FlagshipMark, FrontInfo, OrderInfo, SideInfo, WarInfo } from './frame.ts'
 
 /** The heart of a flagship is worth as much as this many of its projectors. */
 const HEART_SHARE = 2
@@ -26,10 +26,17 @@ export function readWar(world: World, me: ShipState, outlineOf: (giant: GiantSta
     left: war.left,
     ours: sideOf(war, war.side),
     theirs: sideOf(war, enemy),
+    order: readOrder(world, war),
     prey: GIANT_NAMES[FLAGSHIPS[enemy]],
     isFalling: flagship?.phase === 'dying',
     flagship: flagship?.phase === 'fight' ? markFlagship(world, war, me, flagship, outlineOf(flagship)) : null,
   }
+}
+
+function readOrder({ ships }: World, { order }: WarState): OrderInfo | null {
+  if (!order) return null
+  const { kind, left: seconds, shipIds, total } = order
+  return { kind, left: seconds, total, count: ships.filter(({ id, alive }) => alive && shipIds.includes(id)).length }
 }
 
 const sideOf = ({ scores }: WarState, faction: Faction): SideInfo => ({ faction, score: Math.round(scores[faction]), share: scores[faction] / WAR.goal })

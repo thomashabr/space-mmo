@@ -1,5 +1,7 @@
-import { ITEM_NAMES } from '../content/story.ts'
+import { FLOTSAM_TEXTS } from '../content/flotsam.ts'
 import { ORE_COLORS } from '../content/looks.ts'
+import { ITEM_NAMES } from '../content/story.ts'
+import type { FlotsamKind } from '../sim/types.ts'
 import type { HudFrame, ScreenPoint } from './frame.ts'
 import { arc, Attribute, html, path, StyleValue, svg, TextValue, ticks } from './svg.ts'
 
@@ -49,11 +51,15 @@ export class Gunsight {
   private readonly oreColor: StyleValue
   private readonly drilled: Attribute
   private readonly ore: TextValue
+  private readonly name: TextValue
+  private readonly detail: TextValue
   private hitAge = HIT_SECONDS
 
   constructor() {
     const drilled = path('sight__drilled')
     const ore = html('span', 'sight__ore')
+    const name = html('b', 'sight__name')
+    const detail = html('span', 'sight__detail')
     this.sight = html(
       'div',
       'sight',
@@ -68,6 +74,7 @@ export class Gunsight {
         svg('circle', { class: 'sight__dot', r: 1.8 }),
       ),
       ore,
+      html('p', 'sight__find', name, detail),
     )
     this.elements = [this.leadLine.element, this.lead, this.sight]
     this.sightPlace = new StyleValue(this.sight, 'transform')
@@ -75,6 +82,8 @@ export class Gunsight {
     this.oreColor = new StyleValue(this.sight, '--ore')
     this.drilled = new Attribute(drilled, 'd')
     this.ore = new TextValue(ore)
+    this.name = new TextValue(name)
+    this.detail = new TextValue(detail)
   }
 
   /** Confirms a hit right where the pilot is looking. */
@@ -91,10 +100,20 @@ export class Gunsight {
     this.showDeposit(frame)
 
     const target = frame.foes.find((foe) => foe.targeted && foe.onScreen)
+    this.showFind(target || frame.deposit ? null : frame.spotted)
     const lead = target && !frame.onTarget ? frame.lead : null
     this.lead.classList.toggle('is-hidden', !lead)
     if (lead) this.leadPlace.set(moveTo(lead))
     this.leadLine.draw(target ?? frame.reticle, lead, 9)
+  }
+
+  /** Whatever floats around has a name. Nobody has time to read it in a fight. */
+  private showFind(thing: FlotsamKind | null): void {
+    this.sight.classList.toggle('is-curious', thing !== null)
+    // The words stay until they have faded away.
+    if (!thing) return
+    this.name.set(FLOTSAM_TEXTS[thing].name)
+    this.detail.set(FLOTSAM_TEXTS[thing].detail)
   }
 
   /** In front of a deposit the gunsight turns into a drill: claws close in and an arc counts down to the next piece. */

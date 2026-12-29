@@ -20,6 +20,8 @@ export interface Finishes {
   /** The same metal for parts that are drawn many times at once. One material serving both would have to change its shader back and forth. */
   swarmMetal: MeshStandardMaterial
   glass: MeshStandardMaterial
+  /** Lets a surface from elsewhere take part in the reflections. */
+  adopt<Surface extends MeshStandardMaterial>(material: Surface): Surface
   /** Everything reflects the clouds of the system it is in. */
   reflect(mirror: Texture): void
 }
@@ -47,6 +49,11 @@ export function createFinishes(renderer: WebGLRenderer, { hullSize }: Quality, s
     pipework,
     swarmMetal: metal(),
     glass: keep(createGlass(mirror)),
+    adopt(material) {
+      material.envMap = mirror
+      keep(material)
+      return material
+    },
     reflect(next) {
       if (next === mirror) return
       mirror = next

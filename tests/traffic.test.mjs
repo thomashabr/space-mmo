@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { findLandmark, PLACES } from '../src/sim/atlas.ts'
 import { LANE, LAW, MAYDAY, ORE_PRICES, SHIPS, TRADE, TRAFFIC } from '../src/sim/config.ts'
-import { DOCKS, laneAlong, laneBy } from '../src/sim/lanes.ts'
+import { DOCKS, laneAlong } from '../src/sim/docks.ts'
+import { laneBy } from '../src/sim/lanes.ts'
 import { buyerFor, marketAt } from '../src/sim/market.ts'
 import { addScaled, distance, dot, lengthOf, sub, vec3 } from '../src/sim/math.ts'
 import { addShip, specOf } from '../src/sim/ships.ts'
@@ -100,7 +101,7 @@ test('reinforcements are a match for the pilot they are after', () => {
 })
 
 test('the lanes of a station never cross and lead clear of everything', () => {
-  for (const place of ['harbor', 'teahouse']) {
+  for (const place of ['harbor', 'teahouse', 'castle']) {
     const { world } = enter(place)
     const solids = solidsOf(world)
     const lanes = DOCKS.map((_, dock) => laneAlong(findLandmark(place, 'station'), dock))
@@ -137,7 +138,7 @@ test('pirates raid a station and the patrol fights them', () => {
   assert.ok(of(events, 'shipDestroyed').some(({ team }) => team === 'pirate'))
 })
 
-test('a station pays more than the courier, most of all for what it is short of', () => {
+test('a station pays more than ore is usually worth, most of all for what it is short of', () => {
   // The third chapter asks for ice, so the ice has to stay on board.
   const { world, ship, id } = emptyWorld({ cargo: { iron: 8, ice: 5, glass: 2, crystal: 0, core: 1, spark: 0 }, chapter: 2 })
   const station = findLandmark('harbor', 'station')

@@ -12,7 +12,7 @@ import {
 } from 'three'
 import { random, randomBetween, randomDirection } from '../../sim/random.ts'
 import { GATE_RADIUS } from '../../sim/atlas.ts'
-import { ANCHORS } from '../../sim/solids.ts'
+import { ANCHORS } from '../../sim/landmarks/gate.ts'
 import { NOISE, OUTPUT } from '../glsl.ts'
 import { LIGHT } from '../palette.ts'
 import { GATE_SEGMENTS } from './gate-segment.ts'

@@ -107,7 +107,7 @@ export function createHullMaterial({ relief, matter }: HullMaps, coat: Coat, fin
         '#include <aomap_fragment>',
         `reflectedLight.indirectDiffuse *= shade;
         reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), shade, material.roughness);
-        reflectedLight.directDiffuse *= mix(0.55, 1.0, relief.b);
+        reflectedLight.directDiffuse *= mix(0.55, 1.0, relief.b) * ripplesAt(vRay);
         reflectedLight.directSpecular *= mix(0.3, 1.0, relief.b);
         // Whole plates would turn into white patches against the star. Small glints are not affected.
         reflectedLight.directSpecular /= 1.0 + 0.4 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);`,

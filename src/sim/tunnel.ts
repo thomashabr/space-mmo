@@ -30,9 +30,9 @@ const throughFrom = ({ position, heading }: LandmarkSpec, from: Vec3): Vec3 => {
 
 /** Direction the nose should take before the rush begins. */
 export function tunnelHeading(jump: JumpState): Vec3 {
-  const { from, to, departure } = jump
+  const { from, to, departure, origin } = jump
   if (isPassage(jump)) return normalize(sub(gateOf(from).position, departure))
-  return roundPlanet(from, inSystem(from, departure), towardsStarOf(from, to))
+  return roundPlanet(from, inSystem(origin, departure), towardsStarOf(from, to))
 }
 
 interface Times {
@@ -62,6 +62,7 @@ export function enterGate(world: World, ship: ShipState, dt: number, events: Wor
   const before = now - dot(ship.velocity, heading) * dt
   if (now * before >= 0) return
   const from = world.place
+  ship.rush = null
   ship.jump = {
     phase: 'under way',
     from,
@@ -70,6 +71,7 @@ export function enterGate(world: World, ship: ShipState, dt: number, events: Wor
     seconds: tunnelSeconds(from, to),
     departure: ship.position,
     heading: noseOf(ship),
+    origin: world.origin,
   }
   events.push({ type: 'gatePassed', shipId: ship.id, position: ship.position })
 }

@@ -1,6 +1,6 @@
 import type { Vec3 } from '../sim/math.ts'
 import type { Warning } from '../sim/raid-warnings.ts'
-import type { Faction, GiantKind, JumpState, Ore, PlaceId, SystemId, WarStage } from '../sim/types.ts'
+import type { Faction, FlotsamKind, GiantKind, JumpState, OrderKind, Ore, PlaceId, Rush, SystemId, WarStage } from '../sim/types.ts'
 
 export interface ScreenPoint {
   x: number
@@ -46,12 +46,14 @@ export interface FriendMark extends Mark {
   health: number
 }
 
-/** What somebody nearby would pay for the cargo. */
+/** What the key for trading does right now: sell the cargo to somebody nearby, or dock at the city. */
 export interface OfferInfo {
   buyer: string
   detail: string
   lines: { ore: Ore; amount: number; price: number; isShort: boolean }[]
-  sum: number
+  action: string
+  /** Carats, null where no money changes hands. */
+  sum: number | null
 }
 
 /** The way to the goal of the current quest. */
@@ -95,6 +97,27 @@ export interface TravelInfo {
   progress: number
   /** The rest of the way in words, because kilometers and light years do not share a scale. */
   left: string
+}
+
+/** Flight without a goal. */
+export interface RushInfo {
+  phase: Rush['phase']
+  /** 0..1 */
+  charge: number
+  /** Kilometers per second. */
+  speed: number
+  /** The same as a share of the most that is possible here. */
+  pace: number
+  /** What the sensors have picked up, null as long as there is nothing. */
+  signal: string | null
+}
+
+/** A planet or a place far away. */
+export interface SkyMark extends Mark {
+  id: string
+  kind: 'planet' | 'place' | 'station'
+  name: string
+  detail: string
 }
 
 export interface DepositInfo {
@@ -153,6 +176,16 @@ export interface FlagshipMark extends Mark {
   covers: number
 }
 
+/** What the commander wants right now. */
+export interface OrderInfo {
+  kind: OrderKind
+  /** Seconds. */
+  left: number
+  /** How many of the ships it is about are still there, and how many there were. */
+  count: number
+  total: number
+}
+
 /** A battle for a system, seen from the side of the pilot. */
 export interface WarInfo {
   system: SystemId
@@ -162,6 +195,7 @@ export interface WarInfo {
   left: number
   ours: SideInfo
   theirs: SideInfo
+  order: OrderInfo | null
   /** The name of their flagship. */
   prey: string
   /** Whether it is breaking up already. */
@@ -230,7 +264,11 @@ export interface HudFrame {
   quest: QuestCard | null
   guide: GuideMark | null
   travel: TravelInfo | null
+  rush: RushInfo | null
+  sky: SkyMark[]
   deposit: DepositInfo | null
+  /** What floats in front of the crosshair. */
+  spotted: FlotsamKind | null
   giant: GiantInfo | null
   raid: RaidInfo | null
   war: WarInfo | null

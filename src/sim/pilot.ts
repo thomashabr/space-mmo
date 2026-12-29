@@ -1,12 +1,13 @@
 import { MAX_LEVEL, ORE_PRICES } from './config.ts'
 import { FACTORY_FIT, HULLS } from './parts.ts'
 import { chaptersBefore, questOf } from './quests.ts'
-import type { Cargo, Item, Loot, Ore, PilotState, Relic, Salvage, Stock } from './types.ts'
+import type { Cargo, Item, Loot, Materials, Ore, PilotState, Relic, Salvage, Stock } from './types.ts'
 
 export const isRelic = (item: Loot): item is Relic => item === 'core' || item === 'spark'
 export const isSalvage = (item: Loot): item is Salvage => item === 'scrap' || item === 'coil' || item === 'seed'
 
-export const emptyCargo = (): Cargo => ({ iron: 0, ice: 0, glass: 0, crystal: 0, core: 0, spark: 0 })
+export const emptyCargo = (): Cargo => ({ iron: 0, ice: 0, glass: 0, crystal: 0, nectar: 0, pearl: 0, cobalt: 0, core: 0, spark: 0 })
+export const emptyMaterials = (): Materials => ({ plating: 0, optics: 0, coolant: 0 })
 export const emptyStock = (): Stock => ({ scrap: 0, coil: 0, seed: 0 })
 
 export const createPilot = (): PilotState => ({
@@ -19,6 +20,9 @@ export const createPilot = (): PilotState => ({
   ranks: {},
   cargo: emptyCargo(),
   stock: emptyStock(),
+  materials: emptyMaterials(),
+  plans: [],
+  deals: { hour: 0, taken: [] },
   chapter: 0,
   contract: null,
   tally: 0,
@@ -30,6 +34,8 @@ export const createTycoon = (): PilotState => ({
   xp: xpAt(MAX_LEVEL),
   money: 5_000_000,
   stock: { scrap: 999, coil: 400, seed: 60 },
+  materials: { plating: 2400, optics: 1200, coolant: 1200 },
+  plans: ['thunder', 'saturn'],
   chapter: chaptersBefore('firebird'),
 })
 

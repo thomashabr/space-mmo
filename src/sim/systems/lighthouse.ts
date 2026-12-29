@@ -16,7 +16,15 @@ export const places = {
     planet: 'skerry',
     arrival: { position: vec3(0, 80, 0), heading: vec3(-0.691, -0.02, 0.722) },
     danger: 5,
-    field: { axis: normalize(vec3(-0.2, 1, 0.14)), thickness: 600, density: 0.5, mountains: 0.5, ore: 'crystal', richness: 0.32 },
+    drift: {
+      density: 0.16, loners: ['jelly', 'manta', 'pod'],
+      chance: 0.34, groups: ['shoal', 'flight', 'shoal'],
+      sights: [
+        { group: 'shoal', yaw: 12, pitch: -6, distance: 560 },
+        { group: 'flight', yaw: -22, pitch: 9, distance: 900 },
+      ],
+    },
+    field: { axis: normalize(vec3(-0.2, 1, 0.14)), thickness: 600, density: 0.3, mountains: 0.32, ore: 'crystal', richness: 0.4 },
     peaks: [
       { yaw: 41, pitch: -10, distance: 640, radius: 205 },
       { yaw: 18, pitch: 13, distance: 2000, radius: 290 },
@@ -37,7 +45,12 @@ export const places = {
     planet: 'foghorn',
     arrival: { position: vec3(0, 420, 0), heading: vec3(0.714, -0.05, 0.7) },
     danger: 6,
-    field: { axis: planets.foghorn.axis, thickness: 260, density: 1.8, mountains: 0.4, ore: 'ice', richness: 0.32 },
+    drift: {
+      density: 0.16, loners: ['snowflake', 'manta', 'hulk'],
+      chance: 0.3, groups: ['flurry', 'flight', 'graveyard'],
+      sights: [{ group: 'flurry', yaw: 12, pitch: -8, distance: 520 }],
+    },
+    field: { axis: planets.foghorn.axis, thickness: 260, density: 0.85, mountains: 0.24, ore: 'ice', richness: 0.38 },
     peaks: [
       { yaw: -39, pitch: 8, distance: 600, radius: 205 },
       { yaw: -24, pitch: -11, distance: 1700, radius: 250 },
@@ -55,7 +68,15 @@ export const places = {
     planet: 'driftwood',
     arrival: { position: vec3(0, 60, 0), heading: vec3(0.988, -0.02, -0.156) },
     danger: 5,
-    field: { axis: normalize(vec3(0.16, 1, 0.1)), thickness: 480, density: 0.9, mountains: 0.6, ore: 'iron', richness: 0.32 },
+    drift: {
+      density: 0.22, loners: ['crate', 'bottle', 'satellite', 'pod'],
+      chance: 0.36, groups: ['spill', 'train', 'graveyard', 'spill'],
+      sights: [
+        { group: 'spill', yaw: -12, pitch: -5, distance: 560 },
+        { group: 'train', yaw: 14, pitch: 12, distance: 1300 },
+      ],
+    },
+    field: { axis: normalize(vec3(0.16, 1, 0.1)), thickness: 480, density: 0.42, mountains: 0.34, ore: 'iron', richness: 0.38 },
     peaks: [
       { yaw: 40, pitch: 11, distance: 620, radius: 215 },
       { yaw: 23, pitch: -10, distance: 1800, radius: 300 },

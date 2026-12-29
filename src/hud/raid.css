@@ -101,8 +101,7 @@
 }
 
 .raid__name {
-  font-weight: var(--name-weight);
-  font-stretch: var(--name-stretch);
+  font-weight: 500;
 }
 
 .raid__level {
@@ -146,8 +145,7 @@
 }
 
 .raid__words {
-  font-weight: var(--name-weight);
-  font-stretch: 112%;
+  font-weight: 500;
   line-height: 1;
   letter-spacing: -0.015em;
 }

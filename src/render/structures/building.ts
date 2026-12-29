@@ -16,6 +16,9 @@ import type { SectionShape } from './structure.ts'
 
 export const createBuilding = (): HullBox => new Assembly<HullLayer>()
 
+/** Adds a few parts to a building. A list of them can be worked off while the game goes on. */
+export type Chore = (building: HullBox) => void
+
 /** Longest side of a triangle on the walls of a building, in meters. The shade in its corners needs some of them. */
 export const WALL = 9
 

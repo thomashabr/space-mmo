@@ -11,6 +11,9 @@ const FREE_SECONDS = 3
 /** Whoever is interrupted before this share of a message starts over later. */
 const UNDERSTOOD = 0.7
 
+/** One of several lines, so that nobody says the same thing every time. */
+export const pick = <T>(lines: readonly T[]): T => lines[Math.floor(Math.random() * lines.length)]
+
 /** Friends call in the color of the shield, calls for help and enemies in red. */
 export type Tone = 'calm' | 'urgent' | 'hostile'
 

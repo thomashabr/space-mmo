@@ -22,6 +22,8 @@ export interface ControlActions {
   /** Moves the camera, positive numbers away from the ship. */
   zoom: (notches: number) => void
   jump: () => void
+  /** Off into the open, and out of the rush again. */
+  rush: () => void
   map: () => void
   /** Sells the cargo to whoever is around. */
   battle: () => void
@@ -45,7 +47,7 @@ export class Controls {
     this.devices = [
       this.mouse,
       this.touch,
-      new Keyboard(actions.isFlying, { KeyV: actions.camera, KeyJ: actions.jump, KeyM: actions.map, KeyB: actions.battle, KeyT: actions.trade, Escape: actions.pause, KeyP: actions.pause }),
+      new Keyboard(actions.isFlying, { KeyV: actions.camera, KeyJ: actions.jump, KeyC: actions.rush, KeyM: actions.map, KeyB: actions.battle, KeyT: actions.trade, Escape: actions.pause, KeyP: actions.pause }),
       new GamepadDevice(actions),
     ]
     this.lastUsed = this.mouse

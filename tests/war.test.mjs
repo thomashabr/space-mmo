@@ -89,7 +89,7 @@ test('a battle needs a pilot with a side, and there is only one while the war is
   for (const faction of FACTIONS) {
     const kinds = flying(world).filter((ship) => ship.faction === faction).map(({ kind }) => kind)
     assert.equal(kinds.filter((kind) => kind === FLEETS[faction].heavy).length, WAR.fleets[faction].heavies)
-    assert.equal(kinds.filter((kind) => kind === FLEETS[faction].frigate).length, WAR.fleets[faction].frigates)
+    assert.equal(kinds.filter((kind) => kind === FLEETS[faction].frigate).length, WAR.fleets[faction].frigates + (faction === 'mara' ? WAR.outnumbered : 0))
   }
 })
 

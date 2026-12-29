@@ -36,7 +36,7 @@ const STANDARD: PlateStyle = {
   holes: [],
 }
 
-/** Fits plates may stretch a bit over `step` before they are split. */
+/** Triangles may be this much longer than `step` before they are split. */
 const STRETCH = 1.4
 /** A skin counts as flat if it stays this close to a straight line, as a share of its length. */
 const FLATNESS = 0.004

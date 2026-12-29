@@ -7,8 +7,10 @@ import { isCover, isHeart, partsOf } from '../sim/mounts.ts'
 import { specOf } from '../sim/ships.ts'
 import { isEnemyOf } from '../sim/sides.ts'
 import { enemyOf } from '../sim/war.ts'
-import type { Faction, FlagshipKind, GiantState, HullId, Loot, PartId, ShipKind, ShipState, World, WorldEvent } from '../sim/types.ts'
+import { STEP_SECONDS } from '../sim/world.ts'
+import type { Faction, FlagshipKind, GiantState, HullId, Loot, PartId, PlaceId, ShipKind, ShipState, World, WorldEvent } from '../sim/types.ts'
 import { Arcs } from './effects/arcs.ts'
+import { BREAK_LOOKS } from './effects/break-looks.ts'
 import { Blasts } from './effects/blasts.ts'
 import { Debris } from './effects/debris.ts'
 import { GUN_LOOKS, lookOf } from './effects/gun-looks.ts'
@@ -21,6 +23,7 @@ import { Shots } from './effects/shots.ts'
 import { SpriteBatch } from './effects/sprites.ts'
 import { TestStand } from './effects/test-stand.ts'
 import { Trails } from './effects/trails.ts'
+import { colorOf } from './flotsam/flotsam-view.ts'
 import { LIGHT } from './palette.ts'
 import { copyVec, toVector } from './pose.ts'
 import type { Quality } from './quality.ts'
@@ -146,6 +149,11 @@ export class WorldView {
     this.leavePlace()
   }
 
+  /** Somebody is on the way to another place. */
+  prepare(place: PlaceId): void {
+    this.scenery.prepare(place)
+  }
+
   /** Fires and wreckage stay behind when the ship is already somewhere else. */
   private leavePlace(): void {
     this.shots.clear()
@@ -235,7 +243,19 @@ export class WorldView {
           this.blasts.shellBlast(toVector(event.position), event.radius, GUN_LOOKS.thunder.color)
           break
         case 'rockHit':
-          this.blasts.rockHit(toVector(event.position))
+          this.blasts.chipOff(toVector(event.position))
+          break
+        case 'flotsamHit':
+          this.blasts.chipOff(toVector(event.position), colorOf(event.flotsam))
+          break
+        case 'flotsamBroken': {
+          const { thing, position, size } = event.flotsam
+          this.blasts.fallApart(toVector(position), size, colorOf(event.flotsam), BREAK_LOOKS[thing])
+          this.scenery.breakUp(event.flotsam)
+          break
+        }
+        case 'tankExploded':
+          this.blasts.tankBlast(toVector(event.position), event.radius)
           break
         case 'rockBroken':
           this.blasts.rockBlast(toVector(event.rock.position), event.rock.radius)
@@ -330,7 +350,7 @@ export class WorldView {
   /** Runs after the camera has moved, because much of the scenery travels with it. */
   updateSurroundings(world: World, alpha: number, dt: number, from: Viewpoint): void {
     const { sprites, blasts } = this
-    this.scenery.update(world, from, dt, sprites)
+    this.scenery.update(world, from, world.time + alpha * STEP_SECONDS, dt, sprites)
     this.shots.draw(world, this.viewer, alpha, dt, sprites)
     this.loot.update(world, alpha, dt, sprites)
     this.handover.update((id) => this.ships.get(id)?.root.position, dt, sprites)

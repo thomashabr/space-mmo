@@ -6,7 +6,18 @@ export default defineConfig({
   build: {
     target: 'es2022',
     // Three.js rarely changes and the game does all the time, so returning players download only the game again.
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules/ }] } } },
+    // The rules and the pictures come in files of their own, which browsers can prepare side by side.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'three', test: /node_modules/ },
+            { name: 'rules', test: /src\/(sim|content)\// },
+            { name: 'render', test: /src\/render\// },
+          ],
+        },
+      },
+    },
     // Three.js alone exceeds the default limit.
     chunkSizeWarningLimit: 700,
   },

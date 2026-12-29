@@ -40,6 +40,7 @@ export const idleInput = (): PilotInput => ({
   aimAssist: 0,
   jumpTo: null,
   trade: false,
+  rush: false,
 })
 
 type Helm = Pick<PilotInput, 'pitch' | 'yaw' | 'roll'>
@@ -126,7 +127,10 @@ export function stepFlight(ship: ShipState, spec: ShipSpec, input: PilotInput, d
   const speed = ship.boosting ? spec.boostSpeed : cruise
   const wanted = sight
     ? velocityAlong(ship, spec, sight, input, speed)
-    : add(scale(rotate(ship.orientation, FORWARD), speed), scale(rotate(ship.orientation, RIGHT), clamp(input.strafe, -1, 1) * spec.strafeSpeed))
+    : add(
+        scale(rotate(ship.orientation, FORWARD), speed),
+        add(scale(rotate(ship.orientation, RIGHT), clamp(input.strafe, -1, 1) * spec.strafeSpeed), scale(rotate(ship.orientation, UP), clamp(input.lift, -1, 1) * spec.strafeSpeed)),
+      )
   const grip = ship.boosting ? spec.boostGrip : spec.grip
   ship.velocity = dampVec(ship.velocity, wanted, grip, dt)
   ship.position = add(ship.position, scale(ship.velocity, dt))
@@ -157,6 +161,11 @@ export function stepReserves(ship: ShipState, spec: ShipSpec, dt: number): void 
 
 export const speedOf = (ship: ShipState): number => lengthOf(ship.velocity)
 
-/** Smoothed roll that the hull leans into while turning. Purely cosmetic, but shared by all views. */
-export const bankAngle = (ship: ShipState, current: number, dt: number): number =>
-  damp(current, ship.angularVelocity.y * 0.42, 5, dt)
+/** Smoothed roll that the hull leans into while turning or sliding sideways. Purely cosmetic, but shared by all views. */
+export function bankAngle(ship: ShipState, { yawRate, strafeSpeed }: ShipSpec, current: number, dt: number): number {
+  // Pilots aim with their ship, so theirs stays calm.
+  if (ship.team === 'player') return damp(current, ship.angularVelocity.y * 0.42, 5, dt)
+  const slide = clamp(unrotate(ship.orientation, ship.velocity).x / Math.max(strafeSpeed, 1), -1, 1)
+  // Nimble ships throw themselves into a curve, heavy ones only tilt.
+  return damp(current, clamp(ship.angularVelocity.y * yawRate * 0.62 - slide * 0.3 * yawRate, -1.25, 1.25), 1.5 + yawRate * 2.2, dt)
+}

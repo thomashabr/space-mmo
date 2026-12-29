@@ -1,7 +1,8 @@
-import { type GuardSpec, PLACES } from './atlas.ts'
+import { type GuardSpec, PLACES, systemOf } from './atlas.ts'
 import { FLEETS, PATROL } from './config.ts'
 import { createBrain } from './fighters.ts'
 import { add, addScaled, cross, distance, lookRotation, normalize, rotate, sub, UP, type Vec3, vec3 } from './math.ts'
+import { questOf } from './quests.ts'
 import { randomDirection } from './random.ts'
 import { addShip, isPresent } from './ships.ts'
 import { findShip } from './targeting.ts'
@@ -55,7 +56,7 @@ export function addSquad(world: World, squad: NewSquad, events: WorldEvent[]): n
     // A wedge: the leader in front, the others behind on alternating sides.
     const row = Math.ceil(i / 2)
     const offset = vec3((i % 2 ? 1 : -1) * row * SPACING, row * 12, row * SPACING)
-    const ship = addShip(world, { kind, team, faction, level, position: add(position, rotate(turn, offset)), heading })
+    const ship = addShip(world, { kind, team, faction, clan: team === 'pirate' ? systemOf(world.place) : null, level, position: add(position, rotate(turn, offset)), heading })
     world.brains[ship.id] = createBrain(post, id, alerted ? 'approach' : 'patrol', wardId)
     if (team === 'flock') wardId ??= ship.id
     if (arrivesIn !== undefined) warpIn(ship, arrivesIn + i * STAGGER)
@@ -84,6 +85,13 @@ export function postGuards(world: World, events: WorldEvent[]): void {
   addSquad(world, { crew: [frigate, frigate], post, heading, team: 'navy', faction: host }, events)
 }
 
+/** Somebody was hired to hunt here, so this place must not be empty. */
+const isHunted = (world: World): boolean =>
+  Object.values(world.pilots).some((pilot) => {
+    const goal = questOf(pilot)?.goal
+    return goal?.type === 'hunt' && goal.place === world.place
+  })
+
 /** Forgets the dead, sends visitors home and new guards once the coast is clear. */
 export function stepSquads(world: World, dt: number, events: WorldEvent[]): void {
   world.ships = world.ships.filter((ship) => ship.alive || ship.team === 'player')
@@ -93,14 +101,16 @@ export function stepSquads(world: World, dt: number, events: WorldEvent[]): void
 
   const manned = new Set(Object.values(world.brains).map((brain) => brain.squadId))
   const { guards } = PLACES[world.place]
+  const hunted = isHunted(world)
   const wiped = world.squads.filter((squad) => !manned.has(squad.id))
   for (const squad of wiped) {
     squad.gone += dt
     const spec = squad.guard === null ? null : guards[squad.guard]
     if (spec) {
       const watched = world.ships.some((ship) => ship.team === 'player' && isPresent(ship) && distance(ship.position, spec.post) < PATROL.returnRange)
-      if (squad.gone < PATROL.returnSeconds || watched) continue
-      addSquad(world, { ...garrison(world, spec), guard: squad.guard }, events)
+      if (hunted ? squad.gone < PATROL.huntedSeconds : squad.gone < PATROL.returnSeconds || watched) continue
+      // Nobody appears out of nothing while somebody is looking.
+      addSquad(world, { ...garrison(world, spec), guard: squad.guard, ...(watched && { arrivesIn: 0 }) }, events)
     }
     world.squads = world.squads.filter((other) => other !== squad)
   }

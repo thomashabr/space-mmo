@@ -10,14 +10,9 @@
     visibility 0.5s;
 }
 
-.is-hangar.is-enlisting .enlist {
+.is-docked.is-enlisting .enlist {
   visibility: visible;
   opacity: 1;
-}
-
-/* The ship waits outside until somebody has decided. */
-.is-enlisting .hangar__card {
-  visibility: hidden;
 }
 
 .enlist__halves {
@@ -43,7 +38,7 @@
 .enlist__side[data-side='mara'] {
   --side: #ffd23c;
   --wash: 46 26 8;
-  border-left: 1px solid rgb(248 243 232 / 0.16);
+  border-left: 1px solid var(--line);
 }
 
 /* Whoever is being considered steps forward. */
@@ -83,11 +78,10 @@
   gap: 0.28em;
   align-items: center;
   margin: 0 0 0 -0.04em;
-  font-size: clamp(48px, min(9vw, 14vh), 132px);
-  font-weight: 640;
-  font-stretch: 122%;
-  line-height: 0.9;
-  letter-spacing: -0.045em;
+  font-size: clamp(48px, min(7vw, 12vh), 108px);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
   color: var(--side);
 }
 
@@ -99,13 +93,12 @@
 .enlist__detail {
   margin: 0;
   font-size: clamp(16px, 1.5vw, 21px);
-  font-weight: 520;
 }
 
 .enlist__quote {
   margin: 0;
   font-size: clamp(14px, 1.2vw, 17px);
-  color: rgb(248 243 232 / 0.82);
+  color: var(--ink-2);
 }
 
 .enlist__quote p {
@@ -139,7 +132,7 @@
 }
 
 .enlist__facts dt {
-  color: rgb(248 243 232 / 0.55);
+  color: var(--ink-3);
 }
 
 .enlist__facts dd {
@@ -147,30 +140,16 @@
 }
 
 .enlist__join {
-  min-height: 52px;
-  padding: 0 1.7em;
-  margin-top: 0.4em;
-  font-size: clamp(16px, 1.3vw, 19px);
-  font-weight: 620;
-  color: #05060a;
-  background: var(--side);
-  border: 0;
-  border-radius: 999px;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.enlist__join:hover {
-  transform: scale(1.04);
-}
-
-.enlist__join:active {
-  transform: scale(0.97);
+  justify-self: start;
+  width: auto;
+  min-width: 220px;
+  margin-top: 0.6em;
 }
 
 .is-current .enlist__join {
+  color: var(--ink);
   background: none;
-  color: var(--side);
-  box-shadow: inset 0 0 0 2px var(--side);
+  box-shadow: inset 0 0 0 1px var(--line-2);
 }
 
 .enlist__head,
@@ -192,9 +171,8 @@
 
 .enlist__title {
   margin: 0;
-  font-size: clamp(18px, 1.9vw, 28px);
-  font-weight: 620;
-  font-stretch: 112%;
+  font-size: clamp(18px, 1.6vw, 24px);
+  font-weight: 400;
 }
 
 .enlist__foot {
@@ -204,7 +182,7 @@
 .enlist__note {
   margin: 0;
   font-size: 13px;
-  color: rgb(248 243 232 / 0.6);
+  color: var(--ink-3);
 }
 
 .enlist__back {
@@ -260,7 +238,7 @@
 
   .enlist__side[data-side='mara'] {
     padding-bottom: calc(env(safe-area-inset-bottom) + 56px);
-    border-top: 1px solid rgb(248 243 232 / 0.16);
+    border-top: 1px solid var(--line);
     border-left: 0;
   }
 

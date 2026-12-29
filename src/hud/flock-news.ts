@@ -5,12 +5,10 @@ import { marketAt } from '../sim/market.ts'
 import type { World, WorldEvent } from '../sim/types.ts'
 import { buyerOf, crewOf, nameOf } from './flock-reader.ts'
 import type { Notices } from './notices.ts'
-import type { Radio } from './radio.ts'
+import { pick, type Radio } from './radio.ts'
 
 /** Seconds the channel has to be free before a trader reports to the station. */
 const IDLE_SECONDS = 24
-
-const pick = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)]
 
 /** Lets the pilot hear what happens to the Flock. */
 export class FlockNews {

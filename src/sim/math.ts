@@ -50,6 +50,8 @@ export const clamp = (value: number, min: number, max: number): number =>
 
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 
+export const mixVec = (a: Vec3, b: Vec3, t: number): Vec3 => vec3(mix(a.x, b.x, t), mix(a.y, b.y, t), mix(a.z, b.z, t))
+
 export function smoothstep(edge0: number, edge1: number, value: number): number {
   const t = clamp((value - edge0) / (edge1 - edge0), 0, 1)
   return t * t * (3 - 2 * t)

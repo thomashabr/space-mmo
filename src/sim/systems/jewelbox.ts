@@ -12,25 +12,50 @@ export const planets = {
 } satisfies Record<string, PlanetBody>
 
 export const places = {
+  chandelier: {
+    ...EMPTY,
+    // The city turns its back to the largest planet, so that the ring of Amber stands behind its towers.
+    position: nextTo(planets.amber, vec3(-0.36, 0.1, -0.93), 5.2),
+    planet: 'amber',
+    arrival: { position: vec3(0, 40, 0), heading: vec3(0, 0, -1) },
+    danger: 1,
+    landmarks: [{ kind: 'city', position: vec3(0, -160, -8600), heading: vec3(0, 0, 1) }],
+  },
   harbor: {
     ...EMPTY,
     position: nextTo(planets.jade, vec3(0.15, -0.07, -0.98), 2.95),
     planet: 'jade',
     arrival: { position: vec3(0, 40, 600), heading: vec3(0, 0, -1) },
     danger: 1,
+    drift: {
+      density: 0.1, loners: ['crate', 'satellite', 'pod'],
+      chance: 0.12, groups: ['spill', 'train'],
+      sights: [
+        { group: 'train', yaw: 30, pitch: 12, distance: 800 },
+        { group: 'spill', yaw: -52, pitch: -8, distance: 640 },
+      ],
+    },
     landmarks: [
       { kind: 'station', position: vec3(-620, -60, -900), heading: vec3(0.5, 0, 1) },
       { kind: 'gate', position: vec3(760, 160, -2900), heading: vec3(-0.2, 0, 1) },
     ],
     // Its yards build ships, which takes metal and a lot of windows.
-    market: { iron: 44, ice: 52, glass: 124, crystal: 176 },
+    market: { iron: 44, ice: 52, glass: 124, crystal: 176, nectar: 150, pearl: 205, cobalt: 296 },
   },
   belt: {
     ...EMPTY,
     position: vec3(-1500, 40, -3950),
     arrival: { position: vec3(0, 120, 0), heading: vec3(-0.5, -0.04, -0.86) },
     danger: 1,
-    field: { axis: normalize(vec3(0.12, 1, -0.08)), thickness: 420, density: 1.15, mountains: 0.8, ore: 'iron', richness: 0.24 },
+    drift: {
+      density: 0.16, loners: ['crate', 'hulk', 'fuel', 'satellite'],
+      chance: 0.3, groups: ['spill', 'depot', 'graveyard'],
+      sights: [
+        { group: 'spill', yaw: 8, pitch: -6, distance: 620 },
+        { group: 'depot', yaw: -16, pitch: 4, distance: 1250 },
+      ],
+    },
+    field: { axis: normalize(vec3(0.12, 1, -0.08)), thickness: 420, density: 0.62, mountains: 0.5, ore: 'iron', richness: 0.32 },
     peaks: [
       { yaw: -37, pitch: 9, distance: 560, radius: 215 },
       { yaw: 36, pitch: -13, distance: 820, radius: 235 },
@@ -52,7 +77,15 @@ export const places = {
     planet: 'amber',
     arrival: { position: vec3(0, 420, 0), heading: vec3(0.02, -0.06, -1) },
     danger: 2,
-    field: { axis: planets.amber.axis, thickness: 260, density: 1.7, mountains: 0.22, ore: 'ice', richness: 0.26 },
+    drift: {
+      density: 0.16, loners: ['snowflake', 'snowflake', 'satellite', 'comet'],
+      chance: 0.3, groups: ['flurry', 'flurry', 'comets'],
+      sights: [
+        { group: 'flurry', yaw: 14, pitch: -9, distance: 520 },
+        { group: 'comets', yaw: -14, pitch: 12, distance: 1900 },
+      ],
+    },
+    field: { axis: planets.amber.axis, thickness: 260, density: 0.85, mountains: 0.16, ore: 'ice', richness: 0.34 },
     peaks: [
       { yaw: -38, pitch: 4, distance: 640, radius: 190 },
       { yaw: -21, pitch: -7, distance: 2100, radius: 260 },
@@ -70,7 +103,12 @@ export const places = {
     planet: 'obsidian',
     arrival: { position: vec3(0, 60, 0), heading: vec3(-0.749, -0.03, -0.654) },
     danger: 3,
-    field: { axis: normalize(vec3(0.037, 1, 0.247)), thickness: 520, density: 0.8, mountains: 0.55, ore: 'glass', richness: 0.3 },
+    drift: {
+      density: 0.12, loners: ['fuel', 'hulk', 'satellite'],
+      chance: 0.24, groups: ['graveyard', 'depot'],
+      sights: [{ group: 'graveyard', yaw: -20, pitch: -6, distance: 860 }],
+    },
+    field: { axis: normalize(vec3(0.037, 1, 0.247)), thickness: 520, density: 0.45, mountains: 0.34, ore: 'glass', richness: 0.36 },
     peaks: [
       { yaw: 45, pitch: -15, distance: 640, radius: 170 },
       { yaw: 11, pitch: 13, distance: 2600, radius: 360 },
@@ -85,7 +123,12 @@ export const places = {
     planet: 'opal',
     arrival: { position: vec3(0, 80, 0), heading: vec3(-0.18, -0.02, -0.98) },
     danger: 4,
-    field: { axis: normalize(vec3(0.3, 1, 0.1)), thickness: 640, density: 0.42, mountains: 0.4, ore: 'crystal', richness: 0.3 },
+    drift: {
+      density: 0.14, loners: ['pod', 'crate', 'jelly', 'hulk'],
+      chance: 0.26, groups: ['shoal', 'spill', 'flight'],
+      sights: [{ group: 'shoal', yaw: -28, pitch: 8, distance: 620 }],
+    },
+    field: { axis: normalize(vec3(0.3, 1, 0.1)), thickness: 640, density: 0.26, mountains: 0.26, ore: 'crystal', richness: 0.38 },
     peaks: [
       { yaw: 41, pitch: 9, distance: 640, radius: 215 },
       { yaw: 25, pitch: -8, distance: 2300, radius: 300 },
@@ -104,7 +147,12 @@ export const places = {
     planet: 'carnelian',
     arrival: { position: vec3(0, 60, 0), heading: vec3(-0.233, 0.02, -0.967) },
     danger: 5,
-    field: { axis: normalize(vec3(-0.153, 1, 0.163)), thickness: 700, density: 0.3, mountains: 0.45, ore: 'iron', richness: 0.3 },
+    drift: {
+      density: 0.16, loners: ['hulk', 'crate', 'fuel'],
+      chance: 0.3, groups: ['graveyard', 'depot', 'spill'],
+      sights: [{ group: 'graveyard', yaw: -30, pitch: -8, distance: 820 }],
+    },
+    field: { axis: normalize(vec3(-0.153, 1, 0.163)), thickness: 700, density: 0.2, mountains: 0.28, ore: 'iron', richness: 0.36 },
     peaks: [
       { yaw: 41, pitch: 11, distance: 620, radius: 205 },
       { yaw: 27, pitch: -9, distance: 1700, radius: 270 },

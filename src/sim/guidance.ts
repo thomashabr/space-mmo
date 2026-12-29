@@ -48,9 +48,17 @@ function weakSpot(world: World, ship: ShipState): Spot | null {
 const openPart = (world: World, ship: ShipState, giantId: number): Spot | null =>
   nearest(ship.position, partsOf(world, giantId).filter((part) => part.alive && !isGun(part) && !isSealed(world, part)))
 
-/** In a battle only the flagship of the others matters, and only once its shield is down. */
+/** Whoever the commander has just talked about. */
+const orderSpot = (world: World, ship: ShipState, shipIds: readonly number[]): Spot | null =>
+  nearest(ship.position, world.ships.filter((other) => other.alive && shipIds.includes(other.id)))
+
+/** In a battle the current order matters, and in the end the flagship of the others, once its shield is down. */
 export function battleGuide(world: World, ship: ShipState): Guide | null {
   const { war } = world
+  if (war?.order) {
+    const spot = orderSpot(world, ship, war.order.shipIds)
+    return spot && { type: 'spot', ...spot }
+  }
   if (war?.stage !== 'breach') return null
   const flagship = world.giants.find(({ faction, phase }) => faction === enemyOf(war.side) && phase === 'fight')
   const spot = flagship ? openPart(world, ship, flagship.id) : null

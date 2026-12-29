@@ -14,7 +14,7 @@ import type { JumpState, PlaceId, ShipState, WorldEvent } from './types.ts'
 const RISE = 0.13
 
 /** Moves a point of a place into its system, where everything is measured in kilometers from the star. */
-export const inSystem = (place: PlaceId, local: Vec3): Vec3 => addScaled(PLACES[place].position, local, 0.001)
+export const inSystem = (origin: Vec3, local: Vec3): Vec3 => addScaled(origin, local, 0.001)
 
 interface Course {
   start: Vec3
@@ -23,10 +23,10 @@ interface Course {
   end: Vec3
 }
 
-function courseOf({ from, to, departure }: Pick<JumpState, 'from' | 'to' | 'departure'>): Course {
+function courseOf({ from, to, departure, origin }: Pick<JumpState, 'from' | 'to' | 'departure' | 'origin'>): Course {
   const { arrival } = PLACES[to]
-  const start = inSystem(from, departure)
-  const end = inSystem(to, arrival.position)
+  const start = inSystem(origin, departure)
+  const end = inSystem(PLACES[to].position, arrival.position)
   const reach = distance(start, end)
   const direct = normalize(addScaled(scale(sub(end, start), 0.3), UP, reach * RISE))
   return {
@@ -46,8 +46,8 @@ const progressAt = ({ age, seconds }: JumpState): number => {
   return t * t * (3 - 2 * t)
 }
 
-export const cruiseSeconds = (from: PlaceId, to: PlaceId): number =>
-  JUMP.baseSeconds + distance(PLACES[from].position, PLACES[to].position) / JUMP.kilometersPerSecond
+export const cruiseSeconds = (origin: Vec3, to: PlaceId): number =>
+  JUMP.baseSeconds + distance(origin, PLACES[to].position) / JUMP.kilometersPerSecond
 
 /** Direction in which the ship leaves. */
 export function cruiseHeading(jump: JumpState): Vec3 {

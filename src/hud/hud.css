@@ -2,10 +2,10 @@
 
 .hud {
   /* Vela: thin, precise, quiet */
-  --ink: #f8f3e8;
+  --ink: #f3f1ec;
   --shield: #b4e1ff;
-  --energy: #f8f3e8;
-  --hull: #f8f3e8;
+  --energy: #f3f1ec;
+  --hull: #f3f1ec;
   --hot: #ff5a36;
   /* The color of the current quest, used for nothing else. */
   --quest: #ffd27a;
@@ -14,15 +14,12 @@
   /* Experience and the way to the next level. */
   --growth: #c3ff86;
   --shade: rgb(5 6 9 / 0.55);
-  --arc: 4.5px;
-  --hairline: 1.25px;
+  --arc: 2.5px;
+  --hairline: 1px;
   /* The filled part of a bar. */
-  --bar: clamp(2.5px, 0.42vh, 5px);
+  --bar: 2px;
   /* Length of a segment and of the gap between segments. */
   --segments: none;
-  --name-stretch: 110%;
-  --name-weight: 570;
-  --digits-weight: 520;
 
   /* Radius of the ring around the ship. The game keeps fitting it to the hull inside. */
   --r: clamp(84px, min(26vh, 23vw), 250px);
@@ -38,23 +35,14 @@
 }
 
 .hud[data-maker='mara'] {
-  /* Mara: heavy industry, thick segments, hazard yellow */
-  --ink: #ffd23c;
+  /* Mara: the same instruments in hazard yellow, cut into segments */
   --shield: #ffd23c;
-  --energy: #ffffff;
-  --hull: #ff8a1f;
+  --hull: #ffb02e;
   --hot: #ff3b1f;
   --quest: #86ecff;
-  --friend: #ffffff;
-  --growth: #ffffff;
-  --shade: rgb(10 9 4 / 0.62);
-  --arc: 10px;
-  --hairline: 2px;
-  --bar: clamp(4px, 0.75vh, 9px);
-  --segments: 9px 3px;
-  --name-stretch: 68%;
-  --name-weight: 760;
-  --digits-weight: 780;
+  --friend: #f3f1ec;
+  --arc: 4px;
+  --segments: 7px 3px;
 }
 
 .hud {
@@ -109,9 +97,9 @@
   min-width: 1.9em;
   padding: 0.15em 0.4em;
   font: inherit;
-  font-weight: 640;
+  font-weight: 500;
   text-align: center;
-  border: 1.5px solid currentcolor;
+  border: 1px solid var(--faint);
   border-radius: 4px;
 }
 
@@ -258,7 +246,7 @@
 .ring__points {
   right: calc(50% + var(--r) * 0.89);
   font-size: calc(var(--digits) * 0.64);
-  font-weight: var(--digits-weight);
+  font-weight: 400;
   color: var(--shield);
 }
 
@@ -271,7 +259,7 @@
 
 .ring__digits {
   font-size: var(--digits);
-  font-weight: var(--digits-weight);
+  font-weight: 400;
   letter-spacing: -0.02em;
 }
 
@@ -304,7 +292,7 @@
 
 .sight__arcs {
   stroke: var(--ink);
-  stroke-width: 2px;
+  stroke-width: 1.25px;
 }
 
 .sight__hit {
@@ -320,7 +308,7 @@
 .sight__claws,
 .sight__drilled {
   stroke: var(--ore, var(--ink));
-  stroke-width: 2px;
+  stroke-width: 1.25px;
   opacity: 0;
   transform: scale(1.5);
   transition:
@@ -342,7 +330,7 @@
   position: absolute;
   top: 36px;
   left: 0;
-  font-weight: var(--name-weight);
+  font-weight: 500;
   color: var(--ore, var(--ink));
   white-space: nowrap;
   opacity: 0;
@@ -352,6 +340,57 @@
 
 .is-mining .sight__ore {
   opacity: 1;
+}
+
+/* The name of whatever floats in front of the crosshair hangs on a short line next to it. */
+
+.sight__find {
+  position: absolute;
+  top: 0;
+  left: 26px;
+  display: grid;
+  width: max-content;
+  max-width: calc(50vw - 26px - var(--edge));
+  margin: 0;
+  padding-left: 30px;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.2s;
+}
+
+.sight__find::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 22px;
+  height: var(--hairline);
+  content: '';
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Things rush past all the time. Only a steady look brings up a name. */
+.is-curious .sight__find,
+.is-curious .sight__find::before {
+  transition-delay: 0.3s;
+}
+
+.is-curious .sight__find {
+  opacity: 1;
+}
+
+.is-curious .sight__find::before {
+  transform: none;
+}
+
+.sight__name {
+  font-weight: 500;
+}
+
+.sight__detail {
+  color: var(--soft);
 }
 
 .is-on-target .sight__arcs {
@@ -364,7 +403,7 @@
 
 .sight__hit {
   stroke: var(--ink);
-  stroke-width: 2.5px;
+  stroke-width: 1.75px;
 }
 
 .is-hitting .sight__hit {
@@ -382,7 +421,7 @@
   width: 12px;
   height: 12px;
   content: '';
-  border: 2px solid var(--hot);
+  border: 1.25px solid var(--hot);
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--shade);
 }
@@ -427,7 +466,7 @@
 
 .quest-sign__shape {
   stroke: var(--quest);
-  stroke-width: 2.5px;
+  stroke-width: 1.75px;
 }
 
 .guide {
@@ -482,19 +521,26 @@
   }
 }
 
+/* On one held sideways there is no room for words below the ring. The card of the quest has the name as well. */
+@media (max-height: 480px) {
+  .guide.is-off.is-below .guide__label {
+    visibility: hidden;
+  }
+}
+
 .guide.is-bare .guide__label {
   visibility: hidden;
 }
 
 .guide__title {
-  font-weight: var(--name-weight);
+  font-weight: 500;
   color: var(--quest);
 }
 
 @keyframes unfold {
   from {
-    font-stretch: 62%;
     opacity: 0;
+    transform: translateY(0.16em);
   }
 }
 

@@ -82,8 +82,7 @@
 }
 
 .foe__name {
-  font-weight: var(--name-weight);
-  font-stretch: var(--name-stretch);
+  font-weight: 500;
 }
 
 .foe__level {

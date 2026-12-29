@@ -28,6 +28,8 @@ export interface Plating {
   lift?: readonly [number, number]
   /** Longest side of a triangle on a flat wall. Ships are too small to need it. */
   flat?: number
+  /** Seams and scuffs, if they have to be seen from farther away than those of a ship. */
+  edges?: Partial<Pick<PlateStyle, 'gap' | 'bevel' | 'worn'>>
   /** Share of plates that carry something. */
   busy?: number
   seed: number
@@ -46,11 +48,14 @@ interface Piece {
   across: readonly [number, number]
 }
 
-const STYLE: Partial<PlateStyle> = { gap: 0.03, bevel: 0.045, worn: 0.16, step: 1.6 }
+const STYLE = { gap: 0.03, bevel: 0.045, worn: 0.16, step: 1.6 } as const
+/** Smaller plates on top of others are less exposed. */
+const SHELTERED = 0.625
 
 export function plating(ship: PlateBox, hull: Plated, plan: Plating): void {
-  const { side, along, across = [0, 1], size, calm = 0.3, slant = 0, lift = [0.1, 0.24], flat = 0, busy = 0.4, seed, swatch, layer = 'paint', mirrored, copies } = plan
+  const { side, along, across = [0, 1], size, calm = 0.3, slant = 0, lift = [0.1, 0.24], flat = 0, edges, busy = 0.4, seed, swatch, layer = 'paint', mirrored, copies } = plan
   const dice = createDice(seed)
+  const style = { ...STYLE, flat, ...edges }
   const { alongU, alongV } = hull.skin.frame(...hull.spot(MathUtils.lerp(...along, 0.5), side, 0.5))
   // From here on everything is measured in meters, whatever the units of the hull are.
   const [unitU, unitV] = [alongU.length(), alongV.length()]
@@ -72,9 +77,9 @@ export function plating(ship: PlateBox, hull: Plated, plan: Plating): void {
     const height = MathUtils.lerp(...lift, dice())
     if (!tone) continue
     const fitting = { swatch: SWATCH[tone], mirrored, copies }
-    ship.add(layer, cutPlate(hull.skin, outlineOf(piece, dice).map(([x, y]) => spotAt(x, y)), { ...STYLE, flat, lift: height, depth: height + 0.12 }), fitting)
+    ship.add(layer, cutPlate(hull.skin, outlineOf(piece, dice).map(([x, y]) => spotAt(x, y)), { ...style, lift: height, depth: height + 0.12 }), fitting)
     if (dice() > busy || Math.min(x1 - x0, y1 - y0) < 0.7) continue
-    furnish(ship, hull.skin, piece, height, tone, spotAt, dice, { mirrored, copies })
+    furnish(ship, hull.skin, piece, height, tone, spotAt, dice, style, { mirrored, copies })
   }
 }
 
@@ -118,7 +123,7 @@ function outlineOf({ along: [x0, x1], across: [y0, y1] }: Piece, dice: Dice): [n
 
 type Place = (x: number, y: number) => Spot
 
-function furnish(ship: PlateBox, skin: Skin, { along: [x0, x1], across: [y0, y1] }: Piece, height: number, tone: Swatch, spotAt: Place, dice: Dice, fitting: Fitting): void {
+function furnish(ship: PlateBox, skin: Skin, { along: [x0, x1], across: [y0, y1] }: Piece, height: number, tone: Swatch, spotAt: Place, dice: Dice, style: Pick<PlateStyle, 'bevel' | 'worn' | 'step' | 'flat'>, fitting: Fitting): void {
   const [length, width] = [x1 - x0, y1 - y0]
   const roll = dice()
   if (roll < 0.45) {
@@ -126,7 +131,7 @@ function furnish(ship: PlateBox, skin: Skin, { along: [x0, x1], across: [y0, y1]
     const [c, d] = [0.14 + dice() * 0.2, 0.6 + dice() * 0.26]
     const second: Swatch = tone === 'dark' ? 'second' : dice() < 0.6 ? tone : 'second'
     const inner: Piece = { along: [x0 + length * a, x0 + length * b], across: [y0 + width * c, y0 + width * d] }
-    ship.add('paint', cutPlate(skin, outlineOf(inner, dice).map(([x, y]) => spotAt(x, y)), { ...STYLE, lift: height + 0.08, depth: 0.12, gap: 0, worn: 0.1 }), { ...fitting, swatch: SWATCH[second] })
+    ship.add('paint', cutPlate(skin, outlineOf(inner, dice).map(([x, y]) => spotAt(x, y)), { ...style, lift: height + 0.08, depth: 0.12, gap: 0, worn: style.worn * SHELTERED }), { ...fitting, swatch: SWATCH[second] })
     return
   }
   const at = fixtureAt(skin, spotAt(x0 + length * (0.3 + dice() * 0.4), y0 + width * (0.35 + dice() * 0.3)), height)

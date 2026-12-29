@@ -28,7 +28,7 @@ async function start(): Promise<void> {
 const curtain = find<HTMLElement>('.curtain')
 const message = find<HTMLElement>('.curtain strong')
 const detail = find<HTMLElement>('.curtain p')
-message.textContent = TEXT.hangar.loading
+message.textContent = TEXT.loading
 
 try {
   if (!supportsWebgl2()) throw new Error(TEXT.errors.noWebgl)

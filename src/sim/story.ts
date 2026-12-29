@@ -9,7 +9,7 @@ import { isPresent } from './ships.ts'
 import { isEnemyOf } from './sides.ts'
 import { onLandmark } from './solids.ts'
 import { springAmbush } from './squads.ts'
-import type { FlyingKind, Goal, Item, PilotState, Quest, ShipState, World, WorldEvent } from './types.ts'
+import type { FlyingKind, Goal, Item, PilotState, PlaceId, Quest, ShipState, World, WorldEvent } from './types.ts'
 
 // What happens in the world because of quests, and what a pilot gets for them. What is
 // inside of wrecks and rocks has its own place in loot.ts.
@@ -118,6 +118,8 @@ const DELIVERIES = PLACE_IDS.flatMap((place) => {
 })
 const HUNTING_GROUNDS = PLACE_IDS.filter((place) => PLACES[place].guards.length > 0 && !PLACES[place].giant)
 const LAIRS = PLACE_IDS.filter((place) => PLACES[place].lair)
+/** Nobody is sent to a place whose danger is further above their level than this. */
+const DARING = 2
 
 function pick<T>(world: World, options: readonly T[]): T {
   return options[Math.floor(random(world) * options.length)]
@@ -127,18 +129,19 @@ function pick<T>(world: World, options: readonly T[]): T {
 function offerContract(world: World, ship: ShipState, pilot: PilotState, events: WorldEvent[]): void {
   const roll = random(world)
   const { place: freighter } = world.wanderer
+  const isFair = (place: PlaceId): boolean => PLACES[place].danger <= ship.level + DARING
   // Nobody has to beat a boss twice in a row. He comes back only after the pilot has left.
   if (roll < 0.1 && !world.raid) {
     pilot.contract = { id: 'raid', goal: { type: 'raid', place: pick(world, LAIRS) }, xp: 600, pay: 9000 }
-  } else if (roll < 0.34 && freighter) {
+  } else if (roll < 0.34 && freighter && isFair(freighter)) {
     const { danger } = PLACES[freighter]
     pilot.contract = { id: 'giant', goal: { type: 'giant', place: freighter, kind: 'marabou' }, xp: 300 + danger * 60, pay: 3200 + danger * 500 }
   } else if (roll < 0.64) {
-    const place = pick(world, HUNTING_GROUNDS)
+    const place = pick(world, HUNTING_GROUNDS.filter(isFair))
     const { danger, guards } = PLACES[place]
     pilot.contract = { id: 'patrol', goal: { type: 'hunt', place, amount: guards[0].crew.length }, xp: 160 + danger * 60, pay: 900 + danger * 450 }
   } else {
-    const { place, item } = pick(world, DELIVERIES)
+    const { place, item } = pick(world, DELIVERIES.filter((delivery) => isFair(delivery.place)))
     const { danger } = PLACES[place]
     pilot.contract = { id: 'delivery', goal: { type: 'gather', place, item, amount: 12 }, xp: 180 + danger * 50, pay: 1000 + danger * 400 }
   }

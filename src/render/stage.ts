@@ -154,6 +154,12 @@ export class Stage {
     darkroom?.develop(film, this.locateStar(), veil, dt)
   }
 
+  /** Pixels something fills that is as large as it is far away. */
+  get pixelsPerWidth(): number {
+    const { camera, renderer } = this
+    return renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360))
+  }
+
   /** Where the star stands on the picture, null if it is too far outside to matter. */
   private locateStar(): Vector2 | null {
     const { x, y, z } = this.point.copy(this.space.light.toStar).multiplyScalar(1000).add(this.camera.position).project(this.camera)

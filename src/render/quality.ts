@@ -1,3 +1,5 @@
+import type { CityQuality } from './structures/city/index.ts'
+
 export interface Quality {
   /** Upper bound for rendered pixels. Sharp phone displays would otherwise cost more than a desktop. */
   maxPixels: number
@@ -22,15 +24,20 @@ export interface Quality {
   beltPoints: number
   /** Width of the detailed map of the closest planet. */
   planetSize: number
+  /** How finely the crust of a broken planet is cut. */
+  shellRows: number
 
   /** From this many meters on, flagships are rounded off to a grid of that size, also in meters. */
   titanSights: readonly { from: number; cell: number }[]
   /** How far rocks are drawn, in meters. */
   fieldReach: number
+  /** How far everything else that floats around is drawn. */
+  flotsamReach: number
   /** Detail of rocks from mountains right in front of the ship down to distant dots. */
   rockDetails: readonly [number, number, number, number, number]
   gravel: number
   dust: number
+  city: CityQuality
 }
 
 const HIGH: Quality = {
@@ -48,15 +55,18 @@ const HIGH: Quality = {
   curtains: 46,
   beltPoints: 9000,
   planetSize: 4096,
+  shellRows: 56,
   titanSights: [
     { from: 0, cell: 0 },
     { from: 1100, cell: 4 },
     { from: 3000, cell: 9 },
   ],
   fieldReach: 11000,
+  flotsamReach: 5200,
   rockDetails: [56, 24, 11, 5, 2],
   gravel: 900,
   dust: 700,
+  city: { density: 1, segments: 180 },
 }
 
 const TABLET: Quality = {
@@ -71,15 +81,18 @@ const TABLET: Quality = {
   curtains: 30,
   beltPoints: 6000,
   planetSize: 2048,
+  shellRows: 42,
   titanSights: [
     { from: 0, cell: 1.5 },
     { from: 900, cell: 5 },
     { from: 2600, cell: 11 },
   ],
   fieldReach: 8000,
+  flotsamReach: 4200,
   rockDetails: [40, 18, 9, 4, 1],
   gravel: 600,
   dust: 450,
+  city: { density: 0.7, segments: 128 },
 }
 
 const PHONE: Quality = {
@@ -94,15 +107,18 @@ const PHONE: Quality = {
   stars: 9000,
   curtains: 14,
   beltPoints: 4000,
+  shellRows: 32,
   titanSights: [
     { from: 0, cell: 4 },
     { from: 700, cell: 9 },
     { from: 2000, cell: 18 },
   ],
   fieldReach: 6000,
+  flotsamReach: 3200,
   rockDetails: [28, 14, 7, 3, 1],
   gravel: 380,
   dust: 300,
+  city: { density: 0.45, segments: 84 },
 }
 
 export function detectQuality(): Quality {

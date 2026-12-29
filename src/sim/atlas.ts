@@ -6,15 +6,19 @@
 // still missing.
 
 import { distance, lookRotation, normalize, rotate, scale, sub, UP, unrotate, type Vec3, vec3 } from './math.ts'
+import * as aquarium from './systems/aquarium.ts'
+import * as birdcage from './systems/birdcage.ts'
 import * as campfire from './systems/campfire.ts'
+import * as chinashop from './systems/chinashop.ts'
 import * as duet from './systems/duet.ts'
 import * as jewelbox from './systems/jewelbox.ts'
 import * as lighthouse from './systems/lighthouse.ts'
 import * as maw from './systems/maw.ts'
 import * as metronome from './systems/metronome.ts'
 import * as nursery from './systems/nursery.ts'
+import { openSpace } from './systems/open.ts'
 import type { LandmarkSpec, PlaceSpec, PlanetBody } from './systems/system.ts'
-import type { LandmarkKind, PlaceId, PlanetId, SystemId } from './types.ts'
+import type { LandmarkKind, NamedPlace, OpenId, PlaceId, PlanetId, SystemId } from './types.ts'
 
 export type { FieldSpec, GuardSpec, LandmarkSpec, PlaceSpec, PlanetBody } from './systems/system.ts'
 
@@ -38,6 +42,9 @@ const CHARTS: Record<SystemId, Chart> = {
   duet: { position: vec3(20, 0, -17), starRadius: 44, ...duet },
   metronome: { position: vec3(-17, 0, -20), starRadius: 6, ...metronome },
   maw: { position: vec3(0, 0, 0), starRadius: 120, ...maw },
+  birdcage: { position: vec3(-32, 0, -2), starRadius: 60, ...birdcage },
+  aquarium: { position: vec3(4, 0, -32), starRadius: 50, ...aquarium },
+  chinashop: { position: vec3(38, 0, -8), starRadius: 30, ...chinashop },
 }
 
 export const PLANETS: Record<PlanetId, PlanetBody> = {
@@ -47,9 +54,13 @@ export const PLANETS: Record<PlanetId, PlanetBody> = {
   ...lighthouse.planets,
   ...duet.planets,
   ...metronome.planets,
+  ...birdcage.planets,
+  ...aquarium.planets,
+  ...chinashop.planets,
 }
 
-export const PLACES: Record<PlaceId, PlaceSpec> = {
+/** Everything with a name. */
+const NAMED: Record<NamedPlace, PlaceSpec> = {
   ...jewelbox.places,
   ...campfire.places,
   ...nursery.places,
@@ -57,12 +68,24 @@ export const PLACES: Record<PlaceId, PlaceSpec> = {
   ...duet.places,
   ...metronome.places,
   ...maw.places,
+  ...birdcage.places,
+  ...aquarium.places,
+  ...chinashop.places,
 }
+
+export const openIn = (system: SystemId): OpenId => `open-${system}`
+
+const OPEN = Object.fromEntries(
+  (Object.keys(CHARTS) as SystemId[]).map((id) => [openIn(id), openSpace(Object.values(CHARTS[id].places))]),
+) as Record<OpenId, PlaceSpec>
+
+export const PLACES: Record<PlaceId, PlaceSpec> = { ...NAMED, ...OPEN }
+export const isOpen = (place: PlaceId): place is OpenId => place in OPEN
 
 export interface StarSystem {
   position: Vec3
   starRadius: number
-  places: PlaceId[]
+  places: NamedPlace[]
   planets: PlanetId[]
 }
 
@@ -74,10 +97,11 @@ export const SYSTEMS = Object.fromEntries(
 ) as Record<SystemId, StarSystem>
 
 export const SYSTEM_IDS = Object.keys(SYSTEMS) as SystemId[]
-export const PLACE_IDS = Object.keys(PLACES) as PlaceId[]
+/** The ones on the map. */
+export const PLACE_IDS = Object.keys(NAMED) as NamedPlace[]
 export const PLANET_IDS = Object.keys(PLANETS) as PlanetId[]
 
-const HOMES = Object.fromEntries(SYSTEM_IDS.flatMap((id) => SYSTEMS[id].places.map((place) => [place, id]))) as Record<PlaceId, SystemId>
+const HOMES = Object.fromEntries(SYSTEM_IDS.flatMap((id) => [...SYSTEMS[id].places, openIn(id)].map((place) => [place, id]))) as Record<PlaceId, SystemId>
 export const systemOf = (place: PlaceId): SystemId => HOMES[place]
 
 /** Thousands of light years between two systems. */
@@ -96,9 +120,8 @@ export const towardsSystem = (from: SystemId, to: SystemId): Vec3 =>
 /** From a place in a system towards its star, which is where all light comes from. */
 export const towardsStar = (position: Vec3): Vec3 => normalize(scale(position, -1))
 
-/** Middle of a planet in the meters of a place. */
-export const planetInPlace = (planet: PlanetId, place: PlaceId): Vec3 =>
-  scale(sub(PLANETS[planet].position, PLACES[place].position), 1000)
+/** Middle of a planet in the meters of a place that lies at `origin`. */
+export const planetSeenFrom = (planet: PlanetId, origin: Vec3): Vec3 => scale(sub(PLANETS[planet].position, origin), 1000)
 
 export function findLandmark(place: PlaceId, kind: LandmarkKind): LandmarkSpec {
   const landmark = PLACES[place].landmarks.find((candidate) => candidate.kind === kind)

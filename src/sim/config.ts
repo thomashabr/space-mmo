@@ -302,8 +302,9 @@ const HULL_SPECS: Record<HullId, ShipSpec> = {
 
 /** What the ships of both fleets have in common. */
 const NAVAL = {
-  brakeSpeed: 18,
-  strafeSpeed: 40,
+  /** Warships can back away from somebody who comes too close. */
+  brakeSpeed: -35,
+  strafeSpeed: 60,
   boostGrip: 1.6,
   rollRate: 1.6,
   shieldRegen: 7,
@@ -325,15 +326,19 @@ export const WAR = {
   clashSeconds: 540,
   /** After that the beaten flagship has repaired its drive and gets away. */
   breachSeconds: 420,
-  points: { frigate: 18, heavy: 50, pilot: 35 },
+  points: { frigate: 6, heavy: 18, pilot: 12 },
   /** Pilots decide battles: whatever they destroy counts this many times. */
-  heroism: 2,
-  /** Ships of a side that fight at the same time. Mara builds them cheaper and has more of them. */
-  fleets: { vela: { frigates: 8, heavies: 2 }, mara: { frigates: 10, heavies: 2 } },
+  heroism: 5,
+  /** Ships of a side that fight at the same time. Iron lasts longer than speed, so Vela sends two more. */
+  fleets: { vela: { frigates: 9, heavies: 2 }, mara: { frigates: 7, heavies: 2 } },
+  /** The other side always brings a few more. That is why they need pilots. */
+  outnumbered: 3,
   /** Seconds between two wings of fresh ships. */
-  reserveSeconds: 9,
+  reserveSeconds: 6,
   /** Seconds between two salvos of the flagships. */
-  salvo: [5, 9],
+  salvo: [4, 7],
+  /** What commanders ask for on top: how long it takes, what it is worth and how many seconds there are between two of them. */
+  orders: { seconds: { bombers: 70, ace: 75, rescue: 45 }, points: 90, first: 16, pause: [18, 34] },
   /** What the winners share, for each level of a pilot. */
   xp: 150,
   carats: 3000,
@@ -355,23 +360,26 @@ const WARSHIPS: Record<WarshipKind, ShipSpec> = {
   /** A blade with a single long gun. */
   lancet: {
     ...NAVAL,
+    rollRate: 6.5,
+    strafeSpeed: 90,
     radius: 7,
     stretch: 24,
     cruiseSpeed: 95,
-    maxSpeed: 180,
-    boostSpeed: 290,
-    grip: 2.3,
-    pitchRate: 1,
-    yawRate: 1.05,
-    turnResponse: 4.2,
-    shield: 45,
+    maxSpeed: 220,
+    boostSpeed: 400,
+    grip: 2.6,
+    pitchRate: 1.45,
+    yawRate: 1.5,
+    turnResponse: 5,
+    shield: 60,
     hull: 45,
-    gun: { ...PLAIN, damage: 13, interval: 0.42, speed: 980, life: 1.4, energy: 0, spread: 0.008 },
+    gun: { ...PLAIN, damage: 16, interval: 0.34, speed: 980, life: 1.4, energy: 0, spread: 0.008 },
     hardpoints: builtIn(0, 0, -39),
   },
   /** A mast with a huge mirror in front of it. */
   spinnaker: {
     ...NAVAL,
+    strafeSpeed: 55,
     radius: 13,
     stretch: 27,
     cruiseSpeed: 70,
@@ -389,23 +397,26 @@ const WARSHIPS: Record<WarshipKind, ShipSpec> = {
   /** An iron slab with a red-hot edge. */
   cleaver: {
     ...NAVAL,
+    rollRate: 6,
+    strafeSpeed: 110,
     radius: 10,
     stretch: 18,
     cruiseSpeed: 85,
-    maxSpeed: 160,
-    boostSpeed: 270,
-    grip: 2.1,
-    pitchRate: 0.95,
-    yawRate: 0.95,
-    turnResponse: 3.8,
+    maxSpeed: 190,
+    boostSpeed: 340,
+    grip: 2.4,
+    pitchRate: 1.25,
+    yawRate: 1.3,
+    turnResponse: 4.6,
     shield: 25,
-    hull: 120,
-    gun: { ...PLAIN, damage: 10, interval: 0.24, speed: 680, life: 1.8, energy: 0, spread: 0.012 },
+    hull: 88,
+    gun: { ...PLAIN, damage: 6, interval: 0.24, speed: 680, life: 1.8, energy: 0, spread: 0.012 },
     hardpoints: builtIn(3.7, 1.2, -27),
   },
   /** A deck and a foot with a furnace in between, and cannons on both of them. */
   anvil: {
     ...NAVAL,
+    strafeSpeed: 45,
     radius: 14,
     stretch: 26,
     cruiseSpeed: 60,
@@ -416,8 +427,8 @@ const WARSHIPS: Record<WarshipKind, ShipSpec> = {
     yawRate: 0.6,
     turnResponse: 2.6,
     shield: 90,
-    hull: 320,
-    gun: { ...PLAIN, damage: 20, interval: 0.42, speed: 620, life: 2.1, energy: 0, spread: 0.012 },
+    hull: 250,
+    gun: { ...PLAIN, damage: 13, interval: 0.42, speed: 620, life: 2.1, energy: 0, spread: 0.012 },
     hardpoints: [...builtIn(11, 11, -20), ...builtIn(11, -9.4, -27)],
   },
 }
@@ -429,17 +440,17 @@ export const SHIPS: Record<ShipKind, ShipSpec> = {
   vulture: {
     radius: 9,
     stretch: 8,
-    brakeSpeed: 20,
+    brakeSpeed: -30,
     cruiseSpeed: 90,
-    maxSpeed: 165,
-    boostSpeed: 270,
-    strafeSpeed: 40,
-    grip: 2.2,
+    maxSpeed: 195,
+    boostSpeed: 350,
+    strafeSpeed: 90,
+    grip: 2.4,
     boostGrip: 1.6,
-    pitchRate: 1.05,
-    yawRate: 1.05,
-    rollRate: 2.2,
-    turnResponse: 4,
+    pitchRate: 1.35,
+    yawRate: 1.4,
+    rollRate: 6.5,
+    turnResponse: 4.8,
     shield: 25,
     shieldRegen: 6,
     shieldDelay: 6,
@@ -464,11 +475,11 @@ export const SHIPS: Record<ShipKind, ShipSpec> = {
   condor: {
     radius: 13,
     stretch: 22,
-    brakeSpeed: 15,
+    brakeSpeed: -30,
     cruiseSpeed: 70,
     maxSpeed: 130,
     boostSpeed: 200,
-    strafeSpeed: 20,
+    strafeSpeed: 50,
     grip: 1.6,
     boostGrip: 1.3,
     pitchRate: 0.7,
@@ -621,16 +632,16 @@ export const SHIPS: Record<ShipKind, ShipSpec> = {
   kestrel: {
     radius: 11,
     stretch: 0,
-    brakeSpeed: 20,
+    brakeSpeed: -40,
     cruiseSpeed: 100,
-    maxSpeed: 190,
-    boostSpeed: 330,
-    strafeSpeed: 50,
+    maxSpeed: 225,
+    boostSpeed: 420,
+    strafeSpeed: 115,
     grip: 2.4,
     boostGrip: 1.6,
-    pitchRate: 1.15,
-    yawRate: 1.15,
-    rollRate: 2.4,
+    pitchRate: 1.4,
+    yawRate: 1.45,
+    rollRate: 6.5,
     turnResponse: 4.6,
     shield: 70,
     shieldRegen: 10,
@@ -694,17 +705,44 @@ export const ROCKS = {
   mountain: 90,
 }
 
+/** Somebody has left them behind, but not empty. */
+export const TANKS = {
+  /** Meters from the middle to where the explosion does no harm any more. */
+  reach: 230,
+  /** Right next to it, and how much more of it for each level of danger. */
+  damage: 95,
+  growth: 0.14,
+  /** Speed at which the fire gets to the next tank, in meters per second. */
+  pace: 420,
+} as const
+
+/** Whatever is weaker than a ship gives way when it is rammed. */
+export const RAMMING = {
+  /** Damage for each meter per second and each meter of girth. */
+  force: 0.11,
+  /** Share of its speed that a ship loses. */
+  drag: 0.05,
+} as const
+
 /**
- * What a courier pays who picks the cargo up in the hangar. The more dangerous the
- * way to it, the more. Stations pay better, see `market` in src/sim/systems.
+ * What a piece of ore is worth. The more dangerous the way to it, the more.
+ * Nobody pays exactly that: the city and traders add a share, stations have
+ * prices of their own, see `market` in src/sim/systems.
  */
-export const ORE_PRICES: Prices = { iron: 26, ice: 44, glass: 76, crystal: 130 }
+export const ORE_PRICES: Prices = { iron: 26, ice: 44, glass: 76, crystal: 130, nectar: 118, pearl: 156, cobalt: 205 }
+
+export const HUB_RULES = {
+  /** Meters from the ring of the dock within which a call is enough. */
+  callRange: 1600,
+  /** What the city pays for ore compared to `ORE_PRICES`. */
+  priceRate: 1.3,
+}
 
 export const TRADE = {
   /** Meters from the middle of a station, and from a trader, within which cargo changes hands. */
   stationRange: 640,
   traderRange: 260,
-  /** What a trader in open space pays compared to the courier. */
+  /** What a trader in open space pays compared to `ORE_PRICES`. */
   traderRate: 1.15,
   /** Every station runs short of something for a while and pays more for it. */
   shortageSeconds: 420,
@@ -725,6 +763,61 @@ export const JUMP = {
   /** Meters flown in the old place before it disappears, and in the new one before the ship stops. */
   run: 130000,
 }
+
+/** Free flight across a system. */
+export const RUSH = {
+  chargeSeconds: 1,
+  leaveSeconds: 1.3,
+  stopSeconds: 1.5,
+  /** How blurred the world gets, 1 is a jump. The planets have to stay visible. */
+  pace: 0.8,
+  /** How quickly the nose follows the look. */
+  turnRate: 1.9,
+  /** Kilometers per second in front of a planet. */
+  slowest: 7,
+  /** Seconds from the star to the outermost planet at full speed. */
+  crossingSeconds: 26,
+  /** Share of the way to a planet that a ship covers in a second at most. */
+  caution: 0.9,
+  /** How quickly it gets faster and slower. */
+  surge: 0.9,
+  brake: 4,
+  /** Radii above a planet or a star. The drive skims past at this height instead of coming any closer. */
+  closest: 0.42,
+  /** From this many radii on the ship starts to fly around whatever is in its way. */
+  foresight: 7,
+  /** Kilometers and radians within which a place pulls in whoever flies towards it. */
+  catchRange: 60,
+  catchAngle: 0.3,
+  /** Radians off its course within which a place is what the pilot is flying to. */
+  approachAngle: 0.9,
+  /** Meters around the middle of the open in which ships stop, and how far the next rock has to be away. */
+  spread: 24_000,
+  room: 320,
+}
+
+/** What turns up out of nowhere. All ranges are seconds, and nobody knows which one it will be. */
+export const ENCOUNTERS = {
+  first: 40,
+  pauses: { rush: [9, 42], open: [40, 130], place: [150, 360] },
+  /** For how long a signal can be followed. */
+  signalSeconds: 9,
+  /** How long pirates need to pull somebody out of the rush. */
+  grabSeconds: 1.6,
+  /** Meters from which somebody first sees what has been found, and from which pirates pounce. */
+  view: 640,
+  pounce: 1050,
+  /** How far enemies follow the level of a pilot above the danger of the system. */
+  levelRoom: 3,
+  captainLevels: 2,
+  /** Pilots below this level could only watch. */
+  freighterFrom: 5,
+  /** What lies in a hiding place besides everything around it. */
+  treasure: [['scrap', 3], ['coil', 2], ['seed', 1]],
+  /** Carats for each level of a captain, and the chance of a blueprint in the cabin. */
+  bounty: 420,
+  plan: 0.65,
+} as const
 
 /** The raid on the Firebird. All damage is for level 1 and grows with him. */
 export const RAID = {
@@ -849,6 +942,8 @@ export const PATROL = {
   /** Destroyed guards are replaced after this many seconds, but never in front of the player. */
   returnSeconds: 200,
   returnRange: 3000,
+  /** Whoever was hired to hunt somewhere does not have to wait for them any longer than this. */
+  huntedSeconds: 6,
   /** Visitors without anybody to fight look around for so long before they leave. */
   leaveSeconds: 14,
 }

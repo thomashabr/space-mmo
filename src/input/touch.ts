@@ -17,11 +17,13 @@ const STICK_TURN = 1.3
 
 type HoldButton = 'fire' | 'missile' | 'boost'
 
-const ICONS: Record<HoldButton | 'jump' | 'camera' | 'map' | 'pause', string> = {
+const ICONS: Record<HoldButton | 'jump' | 'rush' | 'camera' | 'map' | 'pause', string> = {
   fire: `${arc(9, 145, 215)}${arc(9, -35, 35)}M0 -3V3M-3 0H3`,
   missile: 'M0 -10L4 -4V6L0 9L-4 6V-4ZM-4 3L-8 8M4 3L8 8',
   boost: 'M-7 1L0 -7L7 1M-7 8L0 0L7 8',
   jump: 'M0 -9L6 0L0 9L-6 0ZM-11 -5L-7.5 0L-11 5M11 -5L7.5 0L11 5',
+  // An arrow that has left a trail.
+  rush: 'M2 -8L10 0L2 8M10 0H-3M-10 -4H-5M-12 0H-7M-10 4H-5',
   // A planet on its way around the star. The orbit makes room for it.
   map: `${arc(1.2, 0, 360)}${arc(9.5, -10, 280)}M10.2 -6.7a3.4 3.4 0 1 1 -6.8 0a3.4 3.4 0 1 1 6.8 0`,
   camera: `${arc(4, 0, 360)}M-11 0C-6 -9 6 -9 11 0C6 9 -6 9 -11 0Z`,
@@ -148,6 +150,7 @@ export class TouchControls implements Device {
     boost: new TouchButton('boost'),
   }
   private readonly jump = new TouchButton('jump')
+  private readonly rush = new TouchButton('rush')
   private readonly look = new Drag()
   private isSteering = false
   private origin = { x: 0, y: 0 }
@@ -162,9 +165,10 @@ export class TouchControls implements Device {
     map.addEventListener('click', actions.map)
     pause.addEventListener('click', actions.pause)
     this.jump.element.addEventListener('click', actions.jump)
+    this.rush.element.addEventListener('click', actions.rush)
     const holds = Object.values(this.buttons).map((button) => button.element)
     for (const element of [this.stickZone, this.lookZone, ...holds]) keepSystemAway(element)
-    this.element.append(this.stickZone, this.lookZone, this.base, ...holds, this.jump.element, camera, map, pause)
+    this.element.append(this.stickZone, this.lookZone, this.base, ...holds, this.jump.element, this.rush.element, camera, map, pause)
     trackFinger(this.stickZone, { onDown: (event) => this.grab(event), onMove: (event) => this.steer(event), onUp: () => this.letGo() })
     trackFinger(this.lookZone, { onDown: (event) => this.look.start(event), onMove: (event) => this.look.move(event), onUp: () => this.look.end() })
   }
@@ -192,6 +196,8 @@ export class TouchControls implements Device {
     this.buttons.missile.element.classList.toggle('is-spent', frame.missiles === 0)
     const { travel, guide } = frame
     this.jump.element.classList.toggle('is-offered', guide?.jumpTo != null || travel?.phase === 'align')
+    this.rush.element.classList.toggle('is-ready', frame.rush?.signal != null)
+    this.rush.setGauge(frame.rush ? (frame.rush.phase === 'charge' ? frame.rush.charge : frame.rush.pace) : 0)
     this.jump.setGauge(travel?.phase === 'align' ? travel.progress : 0)
   }
 

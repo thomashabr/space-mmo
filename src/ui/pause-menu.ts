@@ -1,12 +1,14 @@
+import './pause.css'
 import { TEXT } from '../content/strings.ts'
 import type { Maker } from '../hud/hud.ts'
 import { html } from '../hud/svg.ts'
 import { SENSITIVITIES, type Settings } from '../settings.ts'
+import { ActionButton, quietButton } from './action-button.ts'
 import { Purse } from './purse.ts'
 
 export interface PauseActions {
   resume: () => void
-  toHangar: () => void
+  toHub: () => void
   change: (settings: Settings) => void
 }
 
@@ -14,7 +16,7 @@ const MAKERS: Maker[] = ['vela', 'mara']
 
 export class PauseMenu {
   readonly element: HTMLElement
-  private readonly resume: HTMLButtonElement
+  private readonly resume: ActionButton
   private readonly purse = new Purse()
   private readonly settings: Settings
   private readonly actions: PauseActions
@@ -22,12 +24,8 @@ export class PauseMenu {
   constructor(settings: Settings, actions: PauseActions) {
     this.settings = settings
     this.actions = actions
-    this.resume = html('button', 'pause__resume', TEXT.pause.resume)
-    this.resume.type = 'button'
-    this.resume.addEventListener('click', actions.resume)
-    const leave = html('button', 'text-button', TEXT.pause.toHangar)
-    leave.type = 'button'
-    leave.addEventListener('click', actions.toHangar)
+    this.resume = new ActionButton(actions.resume)
+    this.resume.show({ label: TEXT.pause.resume })
     this.element = html(
       'section',
       'pause',
@@ -35,7 +33,7 @@ export class PauseMenu {
         'div',
         'pause__card',
         html('h2', 'pause__title', TEXT.pause.title),
-        this.resume,
+        this.resume.element,
         html(
           'div',
           'pause__options',
@@ -44,14 +42,14 @@ export class PauseMenu {
           this.choice(TEXT.pause.sensitivity, SENSITIVITIES, (value) => TEXT.pause.speeds[SENSITIVITIES.indexOf(value)], 'sensitivity'),
           this.choice(TEXT.pause.invert, [true, false], onOff, 'invertY'),
         ),
-        html('div', 'pause__leave', leave, this.purse.element),
+        html('div', 'pause__leave', quietButton(TEXT.pause.toHub, actions.toHub), this.purse.element),
       ),
     )
   }
 
   open(money: number): void {
     this.purse.show(money)
-    this.resume.focus({ preventScroll: true })
+    this.resume.element.focus({ preventScroll: true })
   }
 
   /** A row of mutually exclusive options. Changes apply at once and show behind the menu. */

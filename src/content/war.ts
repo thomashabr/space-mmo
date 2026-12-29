@@ -1,7 +1,7 @@
 // The war in words: who the two sides are, what their commanders say and how the news
 // sounds. Who owns what and how a battle is won is written in src/sim/war.ts and battle.ts.
 
-import type { Faction, SystemId } from '../sim/types.ts'
+import type { Faction, OrderKind, SystemId } from '../sim/types.ts'
 import { ONDINE, RUSK, type Speaker } from './cast.ts'
 import { PLACE_TEXTS, SYSTEM_TEXTS } from './galaxy.ts'
 
@@ -102,6 +102,50 @@ export const TAUNTS: Record<Faction, Taunts> = {
   },
 }
 
+interface OrderText {
+  /** Below the clock, as something to do. */
+  title: string
+  /** Next to the mark in space. */
+  mark: string
+  done: string
+  failed: string
+  says: Record<Faction, string>
+}
+
+/** What a commander asks for in the middle of a battle. */
+export const ORDER_TEXTS: Record<OrderKind, OrderText> = {
+  bombers: {
+    title: 'Stop the bombers',
+    mark: 'Bomber',
+    done: 'The bombers are down',
+    failed: 'The bombers got through',
+    says: {
+      vela: 'Heavy ships on their way to the Meridian. They must not arrive, pilot.',
+      mara: 'They are going for The Hunger! Get those fat ones before they get us!',
+    },
+  },
+  ace: {
+    title: 'Beat their ace',
+    mark: 'Ace',
+    done: 'Their ace is beaten',
+    failed: 'Their ace got away',
+    says: {
+      vela: 'That one is their best. They have come for you, I am afraid.',
+      mara: 'See that show-off? Nobody ever hit that one. You go first!',
+    },
+  },
+  rescue: {
+    title: 'Cover the damaged ship',
+    mark: 'Needs cover',
+    done: 'Our ship made it home',
+    failed: 'We lost the damaged ship',
+    says: {
+      vela: 'One of ours is limping home. Would you keep them company?',
+      mara: 'Our big one is falling apart out there! Keep those flies off it!',
+    },
+  },
+}
+
 const systemName = (system: SystemId): string => SYSTEM_TEXTS[system].name
 
 export const WAR_TEXTS = {
@@ -125,6 +169,8 @@ export const WAR_TEXTS = {
   sealed: 'Flagship, its shield falls with their score',
   prey: 'Flagship, loot for the whole wing',
   warKey: 'B',
+  ordersLeft: (count: number) => `${count} left`,
+  points: (side: Faction, points: number) => `${points} points for ${SIDES[side].name}`,
   /** Below the quest while the fleets are fighting somewhere else. */
   battle: (battlefield: keyof typeof PLACE_TEXTS, minutes: number) => `Battle at ${PLACE_TEXTS[battlefield].name}, ${minutes} min`,
 } as const
@@ -133,6 +179,6 @@ export const ENLIST_TEXTS = {
   title: 'The galaxy is at war. Pick a side.',
   holds: 'Holds',
   flagship: 'Flagship',
-  note: 'You can change sides in the hangar whenever you like.',
+  note: 'You can change sides in the city whenever you like.',
   back: 'Stay where I am',
 } as const

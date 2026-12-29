@@ -79,7 +79,7 @@ test('a locked missile follows its target and explodes on it', () => {
 
 test('flying into a rock bounces the ship off instead of through', () => {
   const { world, ship, id } = emptyWorld()
-  const rock = { id: 'test', position: vec3(0, 0, -400), radius: 80, ore: null, pieces: 0 }
+  const rock = { id: 'test', kind: 'lumps', position: vec3(0, 0, -400), radius: 80, ore: null, pieces: 0 }
   plantRocks(world, [rock])
   const events = fly(world, id, { throttle: 1 }, 2.4)
   assert.ok(events.some((event) => event.type === 'collision'))
@@ -109,7 +109,7 @@ test('a jump can be called off while the ship is turning', () => {
 
 test('the same trigger mines a deposit until it is empty or the hold is full', () => {
   const { world, ship, id } = emptyWorld()
-  const deposit = { id: 'test', position: vec3(0, 0, -300), radius: 40, ore: 'ice', pieces: 5 }
+  const deposit = { id: 'test', kind: 'lumps', position: vec3(0, 0, -300), radius: 40, ore: 'ice', pieces: 5 }
   plantRocks(world, [deposit])
   fly(world, id, { fire: true }, 6)
   assert.equal(world.mined.test, 5)
@@ -117,7 +117,7 @@ test('the same trigger mines a deposit until it is empty or the hold is full', (
   assert.equal(ship.depositId, null, 'an empty deposit must let the guns work again')
 
   world.pilots[id].cargo.ice = HULLS.ironclad.hold
-  plantRocks(world, [{ ...deposit, id: 'second', position: vec3(0, 0, ship.position.z - 300) }])
+  plantRocks(world, [{ ...deposit, id: 'second', kind: 'lumps', position: vec3(0, 0, ship.position.z - 300) }])
   fly(world, id, { fire: true }, 6)
   assert.equal(loadOf(world.pilots[id].cargo), HULLS.ironclad.hold)
   assert.ok(world.drops.length > 0, 'ore that does not fit in stays outside')
@@ -145,7 +145,7 @@ test('close to the star a ship overheats unless it hides behind a rock', () => {
   const towardsStar = scale(PLACES.forge.position, -1 / lengthOf(PLACES.forge.position))
   const { x, y, z } = sunny.ship.position
   plantRocks(sunny.world, [
-    { id: 'shade', position: vec3(x + towardsStar.x * 400, y + towardsStar.y * 400, z + towardsStar.z * 400), radius: 160, ore: null, pieces: 0 },
+    { id: 'shade', kind: 'lumps', position: vec3(x + towardsStar.x * 400, y + towardsStar.y * 400, z + towardsStar.z * 400), radius: 160, ore: null, pieces: 0 },
   ])
   sunny.ship.velocity = vec3()
   fly(sunny.world, sunny.id, {}, 1)
@@ -199,6 +199,21 @@ test('the story can be finished and contracts follow', () => {
   for (const type of ['enemiesAlerted', 'shieldDown', 'heartExposed', 'giantDestroyed', 'gateLit', 'gatePassed', 'spoilsTaken', 'levelUp', 'collected']) {
     assert.ok(seen.has(type), `never happened: ${type}`)
   }
+})
+
+/** How many pirates are in the belt twelve seconds after all of them were destroyed. */
+function piratesAfter(goal) {
+  const { world, id } = enter('belt', { chapter: STORY.length, contract: { id: 'patrol', goal, xp: 1, pay: 1 } })
+  for (const ship of world.ships) if (ship.id !== id) ship.alive = false
+  fly(world, id, {}, 12)
+  return world.ships.filter((ship) => ship.team === 'pirate').length
+}
+
+test('new pirates jump in for whoever was hired to hunt where nobody is left', () => {
+  const { guards } = PLACES.belt
+  assert.equal(piratesAfter({ type: 'hunt', place: 'belt', amount: 3 }), guards.flatMap(({ crew }) => crew).length)
+  // Everybody else has their peace for a while.
+  assert.equal(piratesAfter({ type: 'gather', place: 'belt', item: 'iron', amount: 9 }), 0)
 })
 
 test('the guide leads to another place first and then to the nearest deposit', () => {

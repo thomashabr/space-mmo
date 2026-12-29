@@ -16,6 +16,13 @@ const BOARD = 250
 export const isCrowded = (x: number, { offer }: Pick<HudFrame, 'offer'>): boolean => x > window.innerWidth - LABEL_ROOM - (offer ? BOARD : 0)
 /** Marks closer than this many pixels belong to the same thing. */
 const SAME_SPOT = 24
+/** How far from the ship the sign circles, as a multiple of the ring. */
+const ORBIT = 1.42
+/** On a phone held sideways the ring sits so low that the sign would leave the screen, so it stays this many pixels above the edge. */
+const FLOOR = 24
+/** Degrees around straight down where the sign counts as below the ring. */
+const BELOW = 50
+const RADIANS = Math.PI / 180
 
 /** Points to the goal: right on it, or from the rim of the pilot's ring when it is out of sight. */
 export class GuideMarker {
@@ -43,6 +50,7 @@ export class GuideMarker {
     this.element.classList.toggle('is-hidden', !guide || isBusy)
     if (!guide || isBusy) return
     this.element.classList.toggle('is-off', !guide.onScreen)
+    this.element.classList.toggle('is-below', Math.abs(guide.angle - 90) < BELOW)
     this.element.classList.toggle('is-left', guide.onScreen ? isCrowded(guide.x, frame) : Math.abs(guide.angle) > 90)
     // A targeted enemy already carries its name and distance.
     const isTarget = foes.some((foe) => foe.targeted && Math.hypot(foe.x - guide.x, foe.y - guide.y) < SAME_SPOT)
@@ -57,8 +65,11 @@ export class GuideMarker {
     // Sits on the rim of the ring and turns with the direction, only the words stay upright.
     const x = ship.x + (reticle.x - ship.x) * seat
     const y = ship.y + (reticle.y - ship.y) * seat
-    const angle = guide.angle.toFixed(1)
-    this.place.set(`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${angle}deg) translateX(calc(var(--r) * 1.42))`)
+    const across = ORBIT * Math.cos(guide.angle * RADIANS)
+    const down = ORBIT * Math.sin(guide.angle * RADIANS)
+    const left = `calc(${x.toFixed(1)}px + var(--r) * ${across.toFixed(3)})`
+    const top = `min(${y.toFixed(1)}px + var(--r) * ${down.toFixed(3)}, ${window.innerHeight - FLOOR}px)`
+    this.place.set(`translate3d(${left},${top},0) rotate(${guide.angle.toFixed(1)}deg)`)
     this.uprightness.set(`${(-guide.angle).toFixed(1)}deg`)
   }
 }

@@ -1,4 +1,5 @@
 import { type Color, Group, LOD, MathUtils, Quaternion, Vector3 } from 'three'
+import { SYSTEM_IDS } from '../../sim/atlas.ts'
 import { WARP } from '../../sim/config.ts'
 import { bankAngle, speedOf } from '../../sim/flight.ts'
 import { clamp } from '../../sim/math.ts'
@@ -19,6 +20,9 @@ import { WingView } from './wing-view.ts'
 const bankTurn = new Quaternion()
 const unturned = new Quaternion()
 const FORWARD_AXIS = new Vector3(0, 0, 1)
+const SIDE_AXIS = new Vector3(1, 0, 0)
+/** Radians by which a hull rears up or bows for every m/s² of its engines, and how far at most. */
+const DIP = { share: 0.0011, most: 0.16 }
 
 /** Hulls smear in the first and the last moment of a warp. */
 const SMEAR = 7
@@ -32,6 +36,9 @@ export class ShipView {
   /** Smoothed heading without the cosmetic lean. Cameras hold on to this one. */
   readonly heading = new Quaternion()
   bank = 0
+  /** The nose goes up when the engines push and down when the ship brakes. */
+  private dip = 0
+  private pace = 0
   /** Pose for display, for example on the hangar turntable. `amount` 0 is normal flight, `effort` runs the engines. */
   readonly showcase = { turn: new Quaternion(), amount: 0, effort: 0 }
   private readonly shipyard: Shipyard
@@ -69,7 +76,7 @@ export class ShipView {
   /** Builds the picture, or rebuilds it after a visit to the workshop. */
   private assemble(state: ShipState, isFoe: boolean): void {
     this.dismantle()
-    const parts = this.shipyard.build({ kind: state.kind, fit: state.fit, owner: this.owner, maker: state.faction, isFoe })
+    const parts = this.shipyard.build({ kind: state.kind, fit: state.fit, owner: state.clan ? SYSTEM_IDS.indexOf(state.clan) : this.owner, maker: state.faction, isFoe })
     const shaded = state.team === 'player'
     this.fit = state.fit
     this.isFoe = isFoe
@@ -95,8 +102,8 @@ export class ShipView {
     placeBetween(root.position, state, alpha)
     turnBetween(heading, state, alpha)
     // Parts of a giant are bolted on, they do not lean into turns.
-    if (!state.mount) this.bank = bankAngle(state, this.bank, dt)
-    root.quaternion.copy(heading).multiply(bankTurn.setFromAxisAngle(FORWARD_AXIS, this.bank))
+    if (!state.mount) this.lean(state, dt)
+    root.quaternion.copy(heading).multiply(bankTurn.setFromAxisAngle(FORWARD_AXIS, this.bank)).multiply(bankTurn.setFromAxisAngle(SIDE_AXIS, this.dip))
     if (showcase.amount > 0) root.quaternion.slerp(showcase.turn, showcase.amount)
     // Somebody who has not set out yet is nowhere to be seen.
     root.visible = state.alive && (state.warp?.age ?? 0) >= 0
@@ -113,6 +120,15 @@ export class ShipView {
     this.flashBeacons(state, dt, sprites)
     if (state.warp) this.drawRush(state, state.warp, sprites)
     else this.drawTrails(state, dt)
+  }
+
+  private lean(state: ShipState, dt: number): void {
+    this.bank = bankAngle(state, specOf(state), this.bank, dt)
+    if (state.team === 'player' || dt === 0) return
+    const pace = speedOf(state)
+    const push = clamp(((pace - this.pace) / dt) * DIP.share, -DIP.most, DIP.most)
+    this.pace = pace
+    this.dip = MathUtils.damp(this.dip, push, 3.5, dt)
   }
 
   private effortOf(state: ShipState): number {

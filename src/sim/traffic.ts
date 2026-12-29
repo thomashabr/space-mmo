@@ -1,6 +1,7 @@
 import { type LandmarkSpec, PLACES } from './atlas.ts'
 import { LANE, MAX_LEVEL, PATROL, TRAFFIC } from './config.ts'
-import { DOCKS, laneAlong, laneBy } from './lanes.ts'
+import { DOCKS, laneAlong } from './docks.ts'
+import { laneBy } from './lanes.ts'
 import { stationOf } from './market.ts'
 import { addScaled, clamp, cross, normalize, scale, sub, UP, type Vec3, vec3 } from './math.ts'
 import { random, randomBetween, randomDirection } from './random.ts'
@@ -9,7 +10,7 @@ import { ORES } from './shop.ts'
 import { addSquad } from './squads.ts'
 import { noseOf } from './targeting.ts'
 import { sendTrader } from './traders.ts'
-import type { FlyingKind, Ore, ShipState, Traffic, TraderKind, World, WorldEvent } from './types.ts'
+import type { FlyingKind, Lane, Ore, ShipState, Traffic, TraderKind, World, WorldEvent } from './types.ts'
 
 // Who comes by and when. A station never stands empty. Elsewhere somebody passes
 // now and then, and where there are traders, pirates are not far.
@@ -100,15 +101,28 @@ function runWild(world: World, traffic: Traffic, dt: number, events: WorldEvent[
   if (!lane) return
 
   const level = levelAt(world)
+  sendConvoy(world, { lane, level, isHunted: isTroubled(world) && random(world) < TRAFFIC.ambush, callsign: traffic.callsigns++ }, events)
+}
+
+interface Convoy {
+  lane: Lane
+  level: number
+  /** Somebody lies in wait for it. */
+  isHunted: boolean
+  callsign: number
+}
+
+/** A trader who passes by, with an escort where the way is dangerous. */
+export function sendConvoy(world: World, { lane, level, isHunted, callsign }: Convoy, events: WorldEvent[]): void {
   const convoy = level >= TRAFFIC.escortFrom
   const kind = convoy || random(world) < 0.5 ? 'pelican' : 'magpie'
   const cargo = PLACES[world.place].field?.ore ?? pick(world, ORES)
-  const trader = sendTrader(world, { kind, level, lane, dock: null, rest: 0, cargo, callsign: traffic.callsigns++ })
+  const trader = sendTrader(world, { kind, level, lane, dock: null, rest: 0, cargo, callsign })
   if (convoy) {
     const crew: FlyingKind[] = level < 6 ? ['kestrel'] : ['kestrel', 'kestrel']
     addSquad(world, { team: 'flock', crew, level, post: lane.start, position: addScaled(lane.start, lane.course, -90), heading: lane.course, arrivesIn: 0.3, visiting: true, wardId: trader.id }, events)
   }
-  if (!isTroubled(world) || random(world) > TRAFFIC.ambush) return
+  if (!isHunted) return
   // They wait until the trader is well on its way, and come out right in front of it.
   const way = LANE.passage * 0.24
   const seconds = way / (specOf(trader).cruiseSpeed * 1.2)
@@ -138,7 +152,7 @@ function callAt(world: World, traffic: Traffic, station: LandmarkSpec, dock: num
     dock,
     rest: randomBetween(world, ...TRAFFIC.rest),
     // Whatever glitters belongs to the magpies.
-    cargo: pick<Ore>(world, kind === 'magpie' ? ['glass', 'crystal'] : ORES),
+    cargo: pick<Ore>(world, kind === 'magpie' ? ['glass', 'crystal', 'pearl'] : ORES),
     callsign: traffic.callsigns++,
   })
 }

@@ -6,14 +6,13 @@ import type { PlanetId, SystemId } from '../../sim/types.ts'
 import type { Overview } from '../map-view.ts'
 import type { Quality } from '../quality.ts'
 import { createAsteroidBelt } from './asteroid-belt.ts'
-import { BlackHole } from './black-hole.ts'
 import { createDustDisc } from './dust-disc.ts'
 import { NebulaJob } from './nebula.ts'
 import { PlanetView } from './planet-view.ts'
-import { Beams } from './pulsar.ts'
 import { Sky } from './sky.ts'
 import { Sun } from './sun.ts'
 import { PaintJob, type PlanetMaps } from './surface-painter.ts'
+import { createWonder, type Wonder } from './wonders.ts'
 
 /** Two suns keep this many of their radii apart and need so many seconds for one turn. */
 const DANCE = { gap: 2.4, seconds: 240 }
@@ -35,8 +34,8 @@ export class SystemView {
   readonly group = new Group()
   readonly suns: Sun[]
   readonly planets: ReadonlyMap<PlanetId, PlanetView>
-  /** How directly a beam of the pulsar shines at the viewer, 0..1. */
-  pulse = 0
+  /** What no other system has. */
+  readonly wonder: Wonder | null
   /** The clouds that color everything in this system. */
   readonly nebula: NebulaJob
   private readonly renderer: WebGLRenderer
@@ -44,8 +43,6 @@ export class SystemView {
   private readonly sky: Sky
   /** Belts stay with the star while the viewer moves. */
   private readonly belt: ReturnType<typeof createAsteroidBelt> | ReturnType<typeof createDustDisc> | null
-  private readonly beams: Beams | null
-  private readonly hole: BlackHole | null
   /** Every planet can be seen as a small disc from everywhere, so all of them have a small map. */
   private readonly plain = new Map<PlanetId, PlanetMaps>()
   private fine: { planet: PlanetId; maps: PlanetMaps } | null = null
@@ -65,24 +62,24 @@ export class SystemView {
     this.sky = new Sky(id, this.nebula.sky, quality, pixelRatio)
     this.suns = suns.map((look) => new Sun(look, starRadius))
     this.belt = belt && (belt.kind === 'rocks' ? createAsteroidBelt(belt, quality.beltPoints) : createDustDisc(belt, planets.map(orbitOf)))
-    this.beams = special === 'pulsar' ? new Beams(new Color(suns[0].corona)) : null
-    this.hole = special === 'hole' ? new BlackHole(renderer, starRadius, this.nebula.sky, quality.skySize) : null
+    const star = { radius: starRadius, light: new Color(light), corona: new Color(suns[0]?.corona), sky: this.nebula.sky }
+    this.wonder = special && createWonder(special, renderer, star, quality)
 
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     const jobs = planets.map((planet) => new PaintJob(renderer, planet, quality.planetSize / 8))
-    this.basics = [this.nebula, ...jobs]
     // Maps can be worn before they are finished, they are only dark until then.
     this.planets = new Map(
       jobs.map((job) => {
         this.plain.set(job.planet, job.maps)
-        return [job.planet, new PlanetView(job.planet, new Color(light), job.maps, anisotropy)]
+        return [job.planet, new PlanetView(job.planet, new Color(light), job.maps, { anisotropy, shellRows: quality.shellRows })]
       }),
     )
+    const broken = [...this.planets.values()].flatMap((planet) => planet.broken ?? [])
+    this.basics = [this.nebula, ...jobs, ...broken]
     const parts: (Object3D | undefined)[] = [
       this.sky.group,
       this.belt ?? undefined,
-      this.beams?.mesh,
-      this.hole?.mesh,
+      this.wonder?.mesh,
       ...this.suns.map(({ mesh }) => mesh),
       ...[...this.planets.values()].map(({ group }) => group),
     ]
@@ -137,13 +134,10 @@ export class SystemView {
   update(viewer: Vector3, time: number, { magnify, lift }: Pick<Overview, 'magnify' | 'lift'>): void {
     this.belt?.position.copy(viewer).negate()
     if (this.suns.length === 2) dance(this.suns, time)
-    for (const sun of this.suns) {
-      // On the map the star grows less than its planets, otherwise it would outshine the inner ones. But even the tiniest has to be found.
-      const onMap = Math.max(magnify ** 0.42, (this.extent * SMALLEST_SUN) / sun.radius)
-      sun.update(viewer, time, MathUtils.lerp(1, onMap, lift))
-    }
-    this.pulse = this.beams?.update(viewer, time) ?? 0
-    this.hole?.update(viewer, time)
+    // On the map the star grows less than its planets, otherwise it would outshine the inner ones. But even the tiniest has to be found.
+    const sizeOf = (radius: number) => MathUtils.lerp(1, Math.max(magnify ** 0.42, (this.extent * SMALLEST_SUN) / radius), lift)
+    for (const sun of this.suns) sun.update(viewer, time, sizeOf(sun.radius))
+    this.wonder?.update(viewer, time, sizeOf(SYSTEMS[this.id].starRadius), lift)
     for (const planet of this.planets.values()) planet.update(viewer, time, magnify)
   }
 
@@ -153,8 +147,7 @@ export class SystemView {
     this.nebula.dispose()
     this.belt?.geometry.dispose()
     this.belt?.material.dispose()
-    this.beams?.dispose()
-    this.hole?.dispose()
+    this.wonder?.dispose()
     this.detail?.abandon()
     this.fine?.maps.dispose()
     for (const sun of this.suns) sun.dispose()

@@ -1,6 +1,6 @@
 import { MathUtils, type PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import type { Look } from '../input/look.ts'
-import { isMountain } from '../sim/rocks.ts'
+import { isShaped } from '../sim/rocks.ts'
 import { entryInto, type Solid } from '../sim/solids.ts'
 import type { ShipState, Sight } from '../sim/types.ts'
 import { copyQuat, copyVec } from './pose.ts'
@@ -168,9 +168,9 @@ export class CameraRig {
     let free = length
     const behind = { x: ship.position.x + way.x * length, y: ship.position.y + way.y * length, z: ship.position.z + way.z * length }
     for (const solid of solids) {
-      const { position, radius, porous } = solid
-      if (porous) continue
-      if (isMountain(solid)) {
+      const { position, radius, porous, yields } = solid
+      if (porous || yields) continue
+      if (isShaped(solid)) {
         const entry = entryInto(solid, ship.position, behind)
         if (entry !== null) free = Math.min(free, entry * length - CLEARANCE)
         continue

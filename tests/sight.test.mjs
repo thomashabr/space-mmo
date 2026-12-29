@@ -61,7 +61,7 @@ test('sideways, up and back are meant the way the pilot sees them', () => {
 test('shots land under the crosshair, no matter where the ship points or how it slides', () => {
   for (const point of [vec3(0, 40, -420), vec3(380, -60, 90), vec3(-70, 130, 400), vec3(120, -330, -60)]) {
     const { world, ship, id } = emptyWorld()
-    const rock = { id: 'test', position: point, radius: 26, ore: null, pieces: 0 }
+    const rock = { id: 'test', kind: 'lumps', position: point, radius: 26, ore: null, pieces: 0 }
     plantRocks(world, [rock])
     ship.velocity = scale(RIGHT, 70)
     const drift = () => Object.assign(ship, { position: vec3(), velocity: scale(RIGHT, 70) })

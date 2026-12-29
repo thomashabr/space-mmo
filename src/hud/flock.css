@@ -76,8 +76,7 @@
 }
 
 .friend__name {
-  font-weight: var(--name-weight);
-  font-stretch: var(--name-stretch);
+  font-weight: 500;
 }
 
 .friend__detail {
@@ -195,7 +194,7 @@
   inset: -40px -50px;
   z-index: -1;
   content: '';
-  background: radial-gradient(50% 50% at 50% 50%, var(--shade) 30%, transparent);
+  background: radial-gradient(50% 50% at 50% 50%, rgb(5 6 9 / 0.78) 35%, transparent);
 }
 
 .offer__head {
@@ -212,8 +211,7 @@
 
 .offer__buyer {
   font-size: calc(var(--title) * 0.94);
-  font-weight: var(--name-weight);
-  font-stretch: var(--name-stretch);
+  font-weight: 500;
 }
 
 .offer__detail {
@@ -234,7 +232,7 @@
 }
 
 .offer__ore {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ore);
 }
 
@@ -245,7 +243,7 @@
 
 .offer__value {
   min-width: 3.2em;
-  font-weight: var(--digits-weight);
+  font-weight: 400;
   text-align: right;
 }
 
@@ -269,7 +267,7 @@
 }
 
 .offer__action {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .offer__total {
@@ -286,7 +284,7 @@
 
 .offer__sum {
   font-size: 1.2em;
-  font-weight: var(--digits-weight);
+  font-weight: 400;
 }
 
 .offer.is-sold .offer__lines,
@@ -317,7 +315,7 @@
     min-height: 44px;
     padding: 0 16px;
     background: rgb(5 6 9 / 0.42);
-    border: 2px solid var(--friend);
+    border: 1px solid var(--line-2);
     border-radius: 999px;
   }
 }

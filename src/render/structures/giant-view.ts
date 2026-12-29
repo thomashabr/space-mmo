@@ -7,7 +7,7 @@ import { lightOf } from '../ships/allegiance.ts'
 import type { GiantShape } from './index.ts'
 import type { SectionPart, SectionShape } from './structure.ts'
 
-const groupOf = (parts: readonly SectionPart[]): Group => new Group().add(...parts.map(({ geometry, material }) => new Mesh(geometry, material)))
+export const groupOf = (parts: readonly SectionPart[]): Group => new Group().add(...parts.map(({ geometry, material }) => new Mesh(geometry, material)))
 
 /** Sections that get simpler from afar measure the distance from their own middle, because the whole ship may be longer than that. */
 export function createSectionBody({ parts, far = [], middle }: SectionShape): Group {

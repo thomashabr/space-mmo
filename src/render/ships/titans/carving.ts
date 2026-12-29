@@ -1,7 +1,7 @@
 import { Box3, BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three'
 import type { Shapes } from '../dressing.ts'
 import type { HullBox, HullLayer } from '../hulls/fittings.ts'
-import { simplify } from './simplify.ts'
+import { simplify } from '../kit/simplify.ts'
 
 // Cuts a hull into the pieces it breaks into one day. They are lists of triangles that share
 // all of their corners with the whole hull, so they take hardly any memory.

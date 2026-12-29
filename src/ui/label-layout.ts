@@ -33,8 +33,9 @@ const SIDES = ['right', 'left', 'below', 'above'] as const
 /** Pixels between a ring and its name. */
 const BESIDE = 13
 const BELOW = 9
-/** Headlines and buttons want some air around them. */
+/** Headlines and buttons want some air around them, rings of others a little. */
 const AIR = 16
+const ELBOW = 4
 /** Words cut off by the edge of the screen are worse than words that touch something. */
 const EDGE_WEIGHT = 5
 /** Share of a name that may be covered before another side is worth it. */
@@ -63,7 +64,7 @@ const common = (a: Box, b: Box): Box => ({
 /** Gives every name the side where it covers the least. `taken` is what already lies on the screen. */
 export function placeLabels(named: readonly Named[], room: Box, taken: readonly Box[]): Label[] {
   const rings = named.map(({ x, y, radius, reach }) => ({ left: x - reach, top: y - radius, right: x + reach, bottom: y + radius }))
-  const obstacles = [...taken.map((box) => inflate(box, AIR)), ...rings]
+  const obstacles = [...taken.map((box) => inflate(box, AIR)), ...rings.map((box) => inflate(box, ELBOW))]
   return named.map((one) => {
     const labels = SIDES.map((side) => {
       const box = boxOn(side, one, room)

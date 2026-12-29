@@ -11,7 +11,7 @@ import { specOf } from '../src/sim/ships.ts'
 import { acquire, canPay, improve, ranksOf, upgradeOf } from '../src/sim/shop.ts'
 import { addDummy, emptyWorld, enter, fly, plantRocks } from './helpers.mjs'
 
-const rockAhead = (radius, more = {}) => ({ id: `rock ${radius}`, position: vec3(0, 0, -200 - radius), radius, ore: null, pieces: 0, ...more })
+const rockAhead = (radius, more = {}) => ({ id: `rock ${radius}`, kind: 'lumps', position: vec3(0, 0, -200 - radius), radius, ore: null, pieces: 0, ...more })
 const STEP = 1 / 60
 const of = (events, type) => events.filter((event) => event.type === type)
 const sum = (drops, item) => drops.filter((drop) => drop.item === item).reduce((total, { amount }) => total + amount, 0)
@@ -55,7 +55,7 @@ test('a rock that broke is gone for good', () => {
   const { world, id, ship } = enter('belt')
   const rock = world.rocks.find(({ radius }) => radius < 28)
   world.worn[rock.id] = 1e6
-  world.rocksKey = ''
+  world.surroundings = ''
   fly(world, id, {}, 0.05)
   assert.ok(isBroken(world, rock))
   assert.ok(!world.rocks.some((other) => other.id === rock.id))

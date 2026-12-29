@@ -2,7 +2,7 @@ import { Group, MathUtils, type Quaternion, Vector3 } from 'three'
 import { PLACE_LOOKS } from '../content/looks.ts'
 import { extentOf, type Solid, solidsOf } from '../sim/solids.ts'
 import { isGateOpen } from '../sim/tunnel.ts'
-import type { PlaceId, Rock, World } from '../sim/types.ts'
+import type { Flotsam, PlaceId, Rock, World } from '../sim/types.ts'
 import type { SpriteBatch } from './effects/sprites.ts'
 import { Tunnel, type TunnelState } from './effects/tunnel.ts'
 import { Warp } from './effects/warp.ts'
@@ -10,7 +10,7 @@ import { Curtains } from './field/curtains.ts'
 import { Dust } from './field/dust.ts'
 import { FieldView } from './field/field-view.ts'
 import { Gravel } from './field/gravel.ts'
-import { createRockShapes } from './field/rock-shapes.ts'
+import { FlotsamView } from './flotsam/flotsam-view.ts'
 import type { Quality } from './quality.ts'
 import type { Shipyard } from './ships/shipyard.ts'
 import { Glare } from './space/sun.ts'
@@ -30,7 +30,7 @@ export interface Viewpoint {
   tunnel: TunnelState | null
 }
 
-/** Above this pace rocks would only flicker by. */
+/** Above this pace everything nearby would only flicker by. */
 const BLUR_PACE = 0.7
 /** Two suns are the most that anybody can watch at once. */
 const MAX_SUNS = 2
@@ -42,6 +42,7 @@ export class Scenery {
   private readonly stage: Stage
   private readonly landmarks: Landmarks
   private readonly field: FieldView
+  private readonly flotsam: FlotsamView
   private readonly curtains: Curtains
   private readonly gravel: Gravel
   private readonly dust: Dust
@@ -51,16 +52,18 @@ export class Scenery {
   private place: PlaceId | null = null
   private time = 0
 
-  constructor(stage: Stage, quality: Quality, { structures }: Shipyard) {
+  constructor(stage: Stage, quality: Quality, { structures, finishes }: Shipyard) {
     this.stage = stage
-    this.landmarks = new Landmarks(structures)
+    this.landmarks = new Landmarks(stage, structures, finishes, quality.city)
     this.field = new FieldView(stage.renderer, quality)
-    this.gravel = new Gravel(quality.gravel, createRockShapes(1, [3])[0][0], this.field.stone, stage.lighting)
+    this.flotsam = new FlotsamView(stage.renderer, quality, finishes, (part) => stage.prepare(part))
+    this.gravel = new Gravel(quality.gravel, this.field.stone, stage.lighting)
     this.dust = new Dust(quality.dust)
     this.curtains = new Curtains(stage.renderer, quality.curtains)
     this.group.add(
       this.landmarks.group,
       this.field.group,
+      this.flotsam.group,
       this.curtains.mesh,
       this.gravel.mesh,
       this.dust.lines,
@@ -73,26 +76,46 @@ export class Scenery {
   /** Everything that was broken is whole again. Call when a new world begins. */
   clear(): void {
     this.field.clear()
+    this.flotsam.clear()
+  }
+
+  /** Somebody is on the way to another place. */
+  prepare(place: PlaceId): void {
+    this.landmarks.prepare(place)
+    this.field.prepare(place)
+    this.flotsam.prepare(place)
   }
 
   shatter(rock: Rock): void {
     this.field.shatter(rock)
   }
 
-  update(world: World, from: Viewpoint, dt: number, sprites: SpriteBatch): void {
+  breakUp(flotsam: Flotsam): void {
+    this.flotsam.shatter(flotsam)
+  }
+
+  /** `time` is the one of the rules, between two of their steps. */
+  update(world: World, from: Viewpoint, time: number, dt: number, sprites: SpriteBatch): void {
     this.time += dt
     const { camera } = this.stage
     const eye = camera.position
     if (world.place !== this.place) {
       this.place = world.place
+      this.landmarks.prepare(world.place)
       this.gravel.enter(world.place)
       this.curtains.enter(world.place)
     }
+    this.landmarks.work()
+    this.field.work()
+    this.flotsam.work()
     const blurred = from.pace > BLUR_PACE
-    this.field.group.visible = this.landmarks.group.visible = !blurred
+    this.field.group.visible = this.flotsam.group.visible = this.landmarks.group.visible = !blurred
     this.curtains.update(eye, 1 - MathUtils.smoothstep(from.pace, 0, BLUR_PACE))
     this.landmarks.update(world.place, isGateOpen(world) ? 1 : world.gate, dt, sprites)
-    if (!blurred) this.field.update(world, from.position, camera, this.time, dt)
+    if (!blurred) {
+      this.field.update(world, from.position, camera, this.time, dt)
+      this.flotsam.update(world, from.position, camera, time, dt)
+    }
     this.gravel.update(eye, this.time)
     this.dust.update(eye, from.velocity, this.stage.space.light.color, PLACE_LOOKS[world.place].dust * (1 - from.pace))
     this.warp.update(from.position, from.heading, from.pace, dt)
@@ -117,6 +140,8 @@ export class Scenery {
     const { light } = this.stage.space
     let open = light.visible * (1 - (tunnel?.depth ?? 0))
     const cover = (solid: Solid) => {
+      // Light shines through wings, feathers and jelly.
+      if (solid.yields) return
       offset.copy(solid.position).sub(eye)
       const along = offset.dot(towards)
       if (along <= 0) return

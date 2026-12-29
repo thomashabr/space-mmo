@@ -10,12 +10,12 @@ import { flockSign } from '../hud/friend-marks.ts'
 import { questSign } from '../hud/guide-marker.ts'
 import { html, path, svg } from '../hud/svg.ts'
 import type { MapLevel } from '../render/map-view.ts'
-import { lightYears, PLACE_IDS, PLACES, PLANETS, SYSTEM_IDS, SYSTEMS, systemOf } from '../sim/atlas.ts'
+import { isOpen, lightYears, PLACE_IDS, PLACES, PLANETS, SYSTEM_IDS, SYSTEMS, systemOf } from '../sim/atlas.ts'
 import type { Market } from '../sim/market.ts'
 import { distance, type Vec3, vec3 } from '../sim/math.ts'
 import { isGated, nextStop, wayBetween } from '../sim/routes.ts'
 import { ORES } from '../sim/shop.ts'
-import type { Faction, PlaceId, PlanetId, SystemId } from '../sim/types.ts'
+import type { Faction, NamedPlace, PlaceId, PlanetId, SystemId } from '../sim/types.ts'
 import { CAPITALS, isBattlefield, isDeserted, untilBattle } from '../sim/war.ts'
 import { placeLabels } from './label-layout.ts'
 import type { Realm } from './realm.ts'
@@ -122,18 +122,18 @@ export class MapScreen {
   private readonly orbits = path('map__orbits')
   private readonly course = path('map__course')
   private readonly title = html('h2', 'map__title')
-  private readonly zoom = html('button', 'text-button map__zoom')
-  private readonly places: Record<PlaceId, Pin>
+  private readonly zoom = html('button', 'quiet map__zoom')
+  private readonly places: Record<NamedPlace, Pin>
   private readonly systems: Record<SystemId, Pin>
   private readonly head = html('div', 'map__head', this.title, this.zoom)
   private readonly card = html('div', 'map__card')
-  private readonly close = html('button', 'text-button map__close', TEXT.map.close)
+  private readonly close = html('button', 'quiet map__close', TEXT.map.close)
   private readonly actions: MapActions
   private state: MapState | null = null
   private projection: Projection | null = null
   private discs: Disc[] = []
   private level: MapLevel = 'system'
-  private place: PlaceId = 'harbor'
+  private place: NamedPlace = 'harbor'
   private system: SystemId = 'jewelbox'
   private lastWheel = 0
 
@@ -179,7 +179,7 @@ export class MapScreen {
   open(state: MapState): MapLevel {
     this.state = state
     const { here, questAt, freighterAt, realm } = state
-    const goal = questAt && questAt !== here ? questAt : here
+    const goal = [questAt, here].find((place) => place !== null && !isOpen(place) && place !== here) ?? here
     const home = systemOf(here)
     this.tag(this.places, (id) => ({
       isHere: id === here,
@@ -199,7 +199,7 @@ export class MapScreen {
       owner: realm?.owners[id] ?? null,
     }))
     this.system = systemOf(goal)
-    this.place = goal
+    this.place = isOpen(goal) ? SYSTEMS[home].places[0] : goal
     this.level = this.system === home ? 'system' : 'galaxy'
     this.refresh()
     return this.level
@@ -236,7 +236,7 @@ export class MapScreen {
     return state?.realm ? !isDeserted(place, state.now) : !isBattlefield(place)
   }
 
-  private placesOf(system: SystemId): PlaceId[] {
+  private placesOf(system: SystemId): NamedPlace[] {
     return SYSTEMS[system].places.filter((place) => this.isOnMap(place))
   }
 
@@ -244,8 +244,8 @@ export class MapScreen {
   private enter(system = this.system): void {
     this.system = system
     const { here, questAt } = this.state ?? {}
-    const inside = [this.place, questAt, here].find((place) => place && systemOf(place) === system)
-    this.place = inside ?? SYSTEMS[system].places[0]
+    const { places } = SYSTEMS[system]
+    this.place = places.find((place) => place === this.place) ?? places.find((place) => place === questAt) ?? places.find((place) => place === here) ?? places[0]
     this.show('system')
   }
 
@@ -320,7 +320,7 @@ export class MapScreen {
     }
   }
 
-  private selectPlace(place: PlaceId): void {
+  private selectPlace(place: NamedPlace): void {
     this.place = place
     press(this.places, place)
     const { field, danger, guards, giant, planet, position } = PLACES[place]
@@ -404,8 +404,8 @@ export class MapScreen {
     const { goal, level, system } = this
     const isSealed = isGated(system) && system !== systemOf(here)
     const buttons = html('div', 'map__buttons')
-    if (goal) buttons.append(createButton('map__jump', goal === realm?.front.battlefield ? TEXT.map.join : labelFor(here, goal), () => this.jump()))
-    if (level === 'galaxy') buttons.append(createButton(goal ? 'text-button' : 'map__jump', TEXT.map.enter, () => this.enter()))
+    if (goal) buttons.append(createButton('action', goal === realm?.front.battlefield ? TEXT.map.join : labelFor(here, goal), () => this.jump()))
+    if (level === 'galaxy') buttons.append(createButton(goal ? 'quiet' : 'action', TEXT.map.enter, () => this.enter()))
     this.card.replaceChildren(
       html('h3', 'map__name', name),
       html('p', 'map__detail', detail),
@@ -424,12 +424,13 @@ export class MapScreen {
 
   /** An arc from the ship to the selected place, bent like the way the ship will really take. */
   private drawCourse(): void {
-    const { projection, here, level } = this
+    const { projection, here, level, state } = this
     this.course.setAttribute('d', '')
-    if (!projection) return
+    if (!projection || !state) return
+    const { ship } = state
     const isGalaxy = level === 'galaxy'
     if (isGalaxy ? this.system === systemOf(here) : this.place === here || this.system !== systemOf(here)) return
-    const from = projection.project(isGalaxy ? SYSTEMS[systemOf(here)].position : spotOf(here))
+    const from = projection.project(isGalaxy ? SYSTEMS[systemOf(here)].position : isOpen(here) ? ship : spotOf(here))
     const to = projection.project(isGalaxy ? SYSTEMS[this.system].position : spotOf(this.place))
     // Between stars there is nothing to go around.
     const bend = isGalaxy ? 0 : Math.hypot(to.x - from.x, to.y - from.y) * 0.32
@@ -498,7 +499,7 @@ function createPrices({ prices, shortage }: Market): HTMLElement {
 const note = (text: string, className = ''): HTMLElement => html('p', `map__note ${className}`, text)
 
 function createButton(className: string, label: string, act: () => void): HTMLButtonElement {
-  const button = html('button', className, label)
+  const button = html('button', className, html('span', 'action__label', label), html('span', 'action__value'))
   button.type = 'button'
   button.addEventListener('click', act)
   return button

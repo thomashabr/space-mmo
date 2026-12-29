@@ -1,7 +1,9 @@
 import { type PerspectiveCamera, Quaternion, Vector3 } from 'three'
+import { CLANS } from '../content/encounters.ts'
 import { LANDMARK_NAMES, PLACE_TEXTS } from '../content/galaxy.ts'
 import { nameOfGoal, textOf } from '../content/story.ts'
 import { formatDistance, formatLightYears, formatSystemDistance, SHIP_NAMES, TEXT } from '../content/strings.ts'
+import { ORDER_TEXTS } from '../content/war.ts'
 import { PART_TEXTS, WORKSHOP } from '../content/workshop.ts'
 import type { CameraRig } from '../render/camera-rig.ts'
 import { HULL_VIEWS } from '../render/ships/hulls/views.ts'
@@ -27,6 +29,8 @@ import type { GiantState, JumpState, PilotState, ShipState, World } from '../sim
 import type { CompassMark, DepositInfo, FoeMark, FriendMark, GiantInfo, GiantPart, GuideMark, GunInfo, HudFrame, Mark, QuestCard, ScreenPoint, TravelInfo } from './frame.ts'
 import { type Outline, readFriends, readOffer, readStation } from './flock-reader.ts'
 import { readRaid } from './raid-reader.ts'
+import { readRush, readSky } from './sky-reader.ts'
+import { spotAhead } from './spotter.ts'
 import { readFront, readWar } from './war-reader.ts'
 
 const ORIGIN = new Vector3()
@@ -35,6 +39,8 @@ const ON_TARGET_ANGLE = 0.02
 /** Further away pirates are only a rumor. */
 const FOE_RANGE = 4200
 const GIANT_RANGE = 2600
+/** Meters to something so far away that only its direction matters. */
+const FAR = 5000
 /** Most ships are a little less high than wide. */
 const FLATNESS = 0.8
 /** Pixels from the edge of the screen where a mark counts as lost. */
@@ -85,7 +91,7 @@ export class FrameReader {
       energy: me.energy / spec.energy,
       speed: speedOf(me),
       pace: speedOf(me) / spec.maxSpeed,
-      cruise: travelPace(me.jump),
+      cruise: travelPace(me),
       gun: readGun(me, pilot),
       missiles: me.missiles,
       launcher: spec.missile?.capacity ?? 0,
@@ -110,7 +116,10 @@ export class FrameReader {
       front: isPresent(me) ? readFront(world, me, pilot) : null,
       guide,
       travel: readTravel(world, me),
+      rush: readRush(world, me),
+      sky: me.alive ? readSky(world, me, (direction) => this.mark(toPoint(this.point, direction).multiplyScalar(FAR).add(this.camera.position))) : [],
       deposit: readDeposit(world, me),
+      spotted: isPresent(me) ? spotAhead(world, me) : null,
       giant: isPresent(me) ? readGiant(world, me) : null,
       raid: readRaid(world, me),
       seat: this.rig.seatedness,
@@ -160,15 +169,15 @@ export class FrameReader {
   private readFoes(world: World, me: ShipState): FoeMark[] {
     return world.ships
       .filter((ship) => areHostile(me, ship) && isPresent(ship) && isWorthShowing(world, ship, me) && distance(ship.position, me.position) < FOE_RANGE)
-      .map((ship) => this.markFoe(ship, me))
+      .map((ship) => this.markFoe(world, ship, me))
   }
 
-  private markFoe(ship: ShipState, me: ShipState): FoeMark {
+  private markFoe(world: World, ship: ShipState, me: ShipState): FoeMark {
     const spec = specOf(ship)
     return {
       ...this.locate(ship),
       id: ship.id,
-      name: SHIP_NAMES[ship.kind],
+      name: world.bounty?.shipId === ship.id ? CLANS[world.bounty.clan].captain : SHIP_NAMES[ship.kind],
       level: ship.level,
       distance: distance(ship.position, me.position),
       shield: spec.shield > 0 ? ship.shield / spec.shield : 0,
@@ -243,11 +252,12 @@ export class FrameReader {
     if (!guide || warningFor(world, me)?.peril === 'shaded') return null
     if ('position' in guide) toPoint(this.point, guide.position)
     // So far away that only the direction matters.
-    else toPoint(this.point, guide.direction).multiplyScalar(5000).add(this.camera.position)
+    else toPoint(this.point, guide.direction).multiplyScalar(FAR).add(this.camera.position)
     const mark = this.mark(this.point)
     // Nobody overlooks a burning bird. Once he is awake, the guide only helps to find him again.
     if (quest?.goal.type === 'raid' && world.raid && world.raid.stage !== 'asleep' && mark.onScreen) return null
-    return { ...mark, ...describeGuide(guide) }
+    const order = world.war?.order
+    return { ...mark, ...describeGuide(guide), ...(order && { detail: ORDER_TEXTS[order.kind].mark }) }
   }
 
   /** Where a point in space is on the screen, or in which direction it lies outside of it. Overwrites the point. */

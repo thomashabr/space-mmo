@@ -2,7 +2,7 @@ import { type Color, MeshBasicMaterial, MeshStandardMaterial, type Texture } fro
 import { HAZE, HAZE_FUNCTION } from '../../haze.ts'
 
 /** Tinted glass. Reflections stay fully visible even where the glass itself is clear. */
-export function createGlass(mirror: Texture): MeshStandardMaterial {
+export function createGlass(mirror: Texture | null = null): MeshStandardMaterial {
   const material = new MeshStandardMaterial({
     color: '#0b1a20',
     roughness: 0.05,

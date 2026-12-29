@@ -1,6 +1,6 @@
 import { BufferAttribute, type BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, OctahedronGeometry, Quaternion, TorusGeometry, Vector2, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { createRockShapes } from '../field/rock-shapes.ts'
+import { shapePebble } from '../field/rock-shapes.ts'
 import { block, pipe, turned, unpacked } from '../ships/kit/parts.ts'
 
 // Every kind of loot has a shape of its own, so that one can tell from afar what is
@@ -28,7 +28,16 @@ function weld(parts: readonly BufferGeometry[]): BufferGeometry {
   return shadeFacets(mergeGeometries(plain))
 }
 
-const createOre = (): BufferGeometry => shadeFacets(createRockShapes(1, [2])[0][0].scale(1.5, 1.5, 1.5))
+const createOre = (): BufferGeometry => shadeFacets(shapePebble('lumps', 2).scale(1.5, 1.5, 1.5))
+
+/** Thick enough to keep the shape in which it dripped out of the rock. */
+const createDrop = (): BufferGeometry =>
+  shadeFacets(new LatheGeometry([[0, -1.3], [0.72, -1.12], [1.16, -0.55], [1.12, 0.05], [0.66, 0.85], [0.24, 1.55], [0, 2]].map(([x, y]) => new Vector2(x, y)), 9))
+
+const createPearl = (): BufferGeometry => shadeFacets(new IcosahedronGeometry(1.3, 2))
+
+/** Sugar cubes with a blue core. */
+const createCube = (): BufferGeometry => weld([block(1.9, 1.9, 1.9, 0.16), block(1.1, 1.1, 1.1, 0.1).rotateY(0.6).translate(1.05, 0.7, 0.6)])
 
 /** A bent plate with a strut still hanging on to it. */
 const createScrap = (): BufferGeometry =>
@@ -77,6 +86,9 @@ const createRelic = (): BufferGeometry =>
 /** Builds the shape and says how many of them may be around at once. */
 export const LOOT_SHAPES = {
   ore: { create: createOre, limit: 160 },
+  drop: { create: createDrop, limit: 120 },
+  pearl: { create: createPearl, limit: 120 },
+  cube: { create: createCube, limit: 120 },
   scrap: { create: createScrap, limit: 80 },
   coil: { create: createCoil, limit: 60 },
   seed: { create: createSeed, limit: 20 },

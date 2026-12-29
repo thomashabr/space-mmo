@@ -16,13 +16,14 @@ function createLine({ ore, amount, price, isShort }: OfferInfo['lines'][number])
   return line
 }
 
-/** What somebody nearby pays for the cargo. Thumbs tap it, everybody else has a key. */
+/** What somebody nearby pays for the cargo, or that the city is open. Thumbs tap it, everybody else has a key. */
 export class PriceBoard {
   readonly element: HTMLButtonElement
   private readonly buyer: TextValue
   private readonly detail: TextValue
   private readonly action: TextValue
   private readonly sum: TextValue
+  private readonly total: HTMLElement
   private readonly lines = html('span', 'offer__lines')
   private written = ''
   private soldFor = 0
@@ -32,13 +33,14 @@ export class PriceBoard {
     const detail = html('span', 'offer__detail')
     const action = html('span', 'offer__action')
     const sum = html('b', 'offer__sum')
+    const total = html('span', 'offer__total', moneySign(), sum)
     this.element = html(
       'button',
       'offer',
       html('span', 'offer__head', flockSign('offer__sign'), buyer),
       detail,
       this.lines,
-      html('span', 'offer__deal', html('kbd', 'key', TEXT.hud.tradeKey), action, html('span', 'offer__total', moneySign(), sum)),
+      html('span', 'offer__deal', html('kbd', 'key', TEXT.hud.tradeKey), action, total),
     )
     this.element.type = 'button'
     // The keyboard belongs to the ship.
@@ -48,6 +50,7 @@ export class PriceBoard {
     this.detail = new TextValue(detail)
     this.action = new TextValue(action)
     this.sum = new TextValue(sum)
+    this.total = total
   }
 
   /** Leaves the last offer on the board for a moment, crossed out. */
@@ -67,14 +70,15 @@ export class PriceBoard {
   }
 
   private write(offer: OfferInfo): void {
-    this.action.set(FLOCK.sell)
+    this.action.set(offer.action)
     this.buyer.set(offer.buyer)
     this.detail.set(offer.detail)
-    this.sum.set(thousands(offer.sum))
-    const content = JSON.stringify(offer.lines)
+    this.sum.set(thousands(offer.sum ?? 0))
+    this.total.hidden = offer.sum === null
+    const content = JSON.stringify([offer.buyer, offer.lines])
     if (content === this.written) return
     this.written = content
     this.lines.replaceChildren(...offer.lines.map(createLine))
-    this.element.setAttribute('aria-label', FLOCK.sellFor(formatMoney(offer.sum)))
+    this.element.setAttribute('aria-label', offer.sum === null ? `${offer.action}: ${offer.buyer}` : FLOCK.sellFor(formatMoney(offer.sum)))
   }
 }

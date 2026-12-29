@@ -1,12 +1,12 @@
 import { formatMoney, GIANT_NAMES, TEXT, thousands } from '../content/strings.ts'
-import { ORDERS, SIDES, TAUNTS, WAR_TEXTS } from '../content/war.ts'
+import { ORDER_TEXTS, ORDERS, SIDES, TAUNTS, WAR_TEXTS } from '../content/war.ts'
 import { PLACE_TEXTS } from '../content/galaxy.ts'
 import { FLAGSHIPS } from '../sim/battle.ts'
 import type { Faction, WarStage, World, WorldEvent } from '../sim/types.ts'
 import { enemyOf } from '../sim/war.ts'
 import type { FrontInfo, HudFrame, WarInfo } from './frame.ts'
 import type { Notices } from './notices.ts'
-import type { Radio } from './radio.ts'
+import { pick, type Radio } from './radio.ts'
 
 /** Seconds the channel has to be free before a commander calls somebody who is busy elsewhere. */
 const CALL_AFTER = 9
@@ -14,8 +14,6 @@ const CALL_AFTER = 9
 const LEAD = 70
 /** From this share of the points on, the losing side gets nervous. */
 const CRITICAL = 0.78
-
-const pick = <T>(lines: readonly T[]): T => lines[Math.floor(Math.random() * lines.length)]
 
 /** Lets the commanders of both sides talk about the battle. */
 export class WarNews {
@@ -43,6 +41,14 @@ export class WarNews {
       case 'warStage':
         this.tell(event.stage, war.side)
         break
+      case 'orderGiven':
+        this.radio.say(ORDER_TEXTS[event.order].says[war.side], 0, SIDES[war.side].commander)
+        break
+      case 'orderClosed': {
+        const { done, failed } = ORDER_TEXTS[event.order]
+        this.notices.announce(event.hasWon ? done : failed, WAR_TEXTS.points(event.hasWon ? war.side : enemyOf(war.side), event.points))
+        break
+      }
       case 'heartExposed':
         this.notices.announce(WAR_TEXTS.reactorOpen, '')
         break

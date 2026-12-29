@@ -1,7 +1,7 @@
 import './war.css'
 import { formatClock, thousands } from '../content/strings.ts'
-import { SIDES, WAR_TEXTS } from '../content/war.ts'
-import type { FlagshipMark, HudFrame, SideInfo, WarInfo } from './frame.ts'
+import { ORDER_TEXTS, SIDES, WAR_TEXTS } from '../content/war.ts'
+import type { FlagshipMark, HudFrame, OrderInfo, SideInfo, WarInfo } from './frame.ts'
 import { html, StyleValue, svg, TextValue } from './svg.ts'
 import { TargetFrame } from './target-frame.ts'
 
@@ -33,18 +33,46 @@ class SideBar {
   }
 }
 
+/** What the commander wants, below the clock: the task, how many are left and how much time there is. */
+class OrderLine {
+  readonly element: HTMLElement
+  private readonly title: TextValue
+  private readonly count: TextValue
+  private readonly clock: TextValue
+
+  constructor() {
+    const title = html('b', 'order__title')
+    const count = html('span', 'order__count')
+    const clock = html('span', 'order__clock')
+    this.element = html('div', 'order', title, count, clock)
+    this.title = new TextValue(title)
+    this.count = new TextValue(count)
+    this.clock = new TextValue(clock)
+  }
+
+  update(order: OrderInfo | null): void {
+    this.element.classList.toggle('is-shown', order !== null)
+    // The words stay while the line fades out.
+    if (!order) return
+    this.title.set(ORDER_TEXTS[order.kind].title)
+    this.count.set(order.total > 1 ? WAR_TEXTS.ordersLeft(order.count) : '')
+    this.clock.set(formatClock(order.left))
+  }
+}
+
 /** The state of the battle along the upper edge. Once the shield is broken, the bar of the enemy shows what is left of their flagship. */
 export class WarPanel {
   readonly element: HTMLElement
   private readonly ours = new SideBar('ours')
   private readonly theirs = new SideBar('theirs')
+  private readonly order = new OrderLine()
   private readonly title: TextValue
   private readonly clock: TextValue
 
   constructor() {
     const title = html('span', 'war__title')
     const clock = html('b', 'war__clock')
-    this.element = html('div', 'war', this.ours.element, html('div', 'war__middle', title, clock), this.theirs.element)
+    this.element = html('div', 'war', this.ours.element, html('div', 'war__middle', title, clock, this.order.element), this.theirs.element)
     this.title = new TextValue(title)
     this.clock = new TextValue(clock)
   }
@@ -54,6 +82,7 @@ export class WarPanel {
     const { classList } = this.element
     classList.toggle('is-shown', isOn)
     classList.toggle('is-breach', war?.stage === 'breach')
+    this.order.update(war?.order ?? null)
     if (!war || !isOn) return
     const { system, stage, left, ours, theirs, prey, isFalling, flagship } = war
     this.title.set(stage === 'clash' ? WAR_TEXTS.clash(system) : isFalling ? WAR_TEXTS.falling(prey) : WAR_TEXTS.breach(prey))

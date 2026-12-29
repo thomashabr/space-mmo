@@ -5,7 +5,7 @@ const DEAD_ZONE = 0.14
 /** Radians per second with the stick pushed all the way. */
 const TURN_SPEED = 3
 /** Standard mapping shared by Xbox and PlayStation pads. */
-const BUTTON = { a: 0, b: 1, x: 2, y: 3, leftBumper: 4, rightBumper: 5, leftTrigger: 6, rightTrigger: 7, back: 8, start: 9, up: 12, down: 13 }
+const BUTTON = { a: 0, b: 1, x: 2, y: 3, leftBumper: 4, rightBumper: 5, leftTrigger: 6, rightTrigger: 7, back: 8, start: 9, up: 12, down: 13, right: 15 }
 
 function stick(value: number, curve: number): number {
   const size = Math.abs(value)
@@ -38,8 +38,8 @@ export class GamepadDevice implements Device {
     const { pad } = this
     this.active = false
     if (!pad) return { right: 0, up: 0 }
-    const { camera, jump, map, trade, pause } = this.actions
-    for (const [button, action] of [[BUTTON.y, camera], [BUTTON.up, jump], [BUTTON.down, trade], [BUTTON.back, map], [BUTTON.start, pause]] as const) {
+    const { camera, jump, rush, map, trade, pause } = this.actions
+    for (const [button, action] of [[BUTTON.y, camera], [BUTTON.up, jump], [BUTTON.right, rush], [BUTTON.down, trade], [BUTTON.back, map], [BUTTON.start, pause]] as const) {
       this.pressOnce(button, pad.buttons[button]?.pressed ?? false, action)
     }
     const right = stick(pad.axes[2], 1.9)

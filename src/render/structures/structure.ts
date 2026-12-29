@@ -43,7 +43,7 @@ export function finishStructure(renderer: WebGLRenderer, sections: readonly Sect
   const materials: Record<StructureLayer, Material> = { paint: coat, metal, glow }
   const layers: StructureLayer[] = ['paint', 'metal', 'glow']
   const shapes = sections.map((section) =>
-    layers.filter((layer) => section.has(layer)).map((layer) => ({ layer, geometry: enlargeDetails(section.take(layer)) })),
+    layers.filter((layer) => section.has(layer)).map((layer) => ({ layer, geometry: enlargeDetails(section.take(layer), DETAIL_SCALE) })),
   )
   bakeOcclusion(
     renderer,
@@ -57,8 +57,8 @@ export function finishStructure(renderer: WebGLRenderer, sections: readonly Sect
   })
 }
 
-function enlargeDetails(geometry: BufferGeometry): BufferGeometry {
+export function enlargeDetails(geometry: BufferGeometry, scale: number): BufferGeometry {
   const details = geometry.getAttribute('uv1')
-  for (let i = 0; i < details.count; i++) details.setXY(i, details.getX(i) / DETAIL_SCALE, details.getY(i) / DETAIL_SCALE)
+  for (let i = 0; i < details.count; i++) details.setXY(i, details.getX(i) / scale, details.getY(i) / scale)
   return geometry
 }

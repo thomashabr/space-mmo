@@ -1,5 +1,6 @@
 import { type BufferGeometry, Color, Group, InstancedMesh, type Material, MathUtils, Matrix4, Quaternion, Vector3, type WebGLRenderer } from 'three'
 import type { Finishes } from '../ships/finish/finishes.ts'
+import type { BreakLook } from './break-looks.ts'
 import { createWreckage } from '../ships/wreckage.ts'
 import { Fireballs } from './fireballs.ts'
 import type { GunLook } from './gun-looks.ts'
@@ -82,9 +83,10 @@ export class Blasts {
     this.burst(position, scratch.set(0, 0, 0), 7, 95, 0.28, 0.32, color)
   }
 
-  rockHit(position: Vector3): void {
-    this.flash('glow', position, scratch.set(0, 0, 0), 0.12, [3, 7], ROCK_DUST, 0.7)
-    this.burst(position, scratch.set(0, 0, 0), 6, 60, 0.4, 0.35, ROCK_DUST)
+  /** Something without a crew is hit. */
+  chipOff(position: Vector3, dust = ROCK_DUST): void {
+    this.flash('glow', position, scratch.set(0, 0, 0), 0.12, [3, 7], dust, 0.7)
+    this.burst(position, scratch.set(0, 0, 0), 6, 60, 0.4, 0.35, dust)
   }
 
   /** A rock gives way: a cloud of dust, and light that was hidden inside of it. */
@@ -97,6 +99,32 @@ export class Blasts {
       this.flash('glow', scratch.copy(position).add(drift), drift, 1.8, [radius * 1.1, radius * 2.3], ROCK_DUST, 0.16)
     }
     this.burst(position, still, 22, 50 + radius * 3, 0.9, 0.45, ROCK_DUST)
+  }
+
+  /** Something that was floating around falls apart. Its pieces are drawn by whoever has drawn the whole. */
+  fallApart(position: Vector3, size: number, color: Color, { flash, ring, splinters, pace, seconds, puffs, hot }: BreakLook): void {
+    const still = new Vector3()
+    if (flash > 0) this.flash('glow', position, still, 0.24, [size * 0.6, size * 2], hot ? WHITE_HOT : color, flash)
+    if (ring > 0) this.flash('ring', position, still, seconds * 0.6, [size * 0.5, size * 3.2], color, ring)
+    for (let i = 0; i < puffs; i++) {
+      const drift = randomInside(size * 0.6)
+      this.flash('glow', scratch.copy(position).add(drift), drift.multiplyScalar(0.5), seconds * 1.5, [size * 0.7, size * 1.7], hot ? ROCK_DUST : color, 0.13)
+    }
+    this.burst(position, still, splinters, size * pace, seconds, 0.4, hot ? EMBER : color)
+  }
+
+  /** Whatever was in a tank burns all at once. */
+  tankBlast(position: Vector3, reach: number): void {
+    const still = new Vector3()
+    this.flash('glow', position, still, 0.3, [reach * 0.15, reach * 0.7], WHITE_HOT, 2.4)
+    this.flash('glow', position, still, 1.1, [reach * 0.4, reach * 0.95], EMBER, 0.5)
+    this.flash('ring', position, still, 0.7, [reach * 0.1, reach * 1.1], EMBER, 0.4)
+    this.fires.add(position, still, reach * 0.34, 2.1)
+    for (let i = 0; i < 4; i++) {
+      const away = randomInside(reach * 0.32)
+      this.fires.add(scratch.copy(position).add(away), away.multiplyScalar(0.7), reach * MathUtils.randFloat(0.1, 0.2), MathUtils.randFloat(1.2, 1.9), { delay: MathUtils.randFloat(0, 0.3) })
+    }
+    this.burst(position, still, 44, reach * 2.2, 1, 0.7, EMBER)
   }
 
   /** Something arrives at the ship. */

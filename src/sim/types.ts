@@ -23,9 +23,9 @@ export type ShipKind = FlyingKind | MountedKind
 export type GiantKind = 'bonebreaker' | 'marabou' | FlagshipKind
 /** More than a kilometer long, one for each faction. */
 export type FlagshipKind = 'meridian' | 'hunger'
-export type LandmarkKind = 'station' | 'gate' | 'wreck'
+export type LandmarkKind = 'station' | 'gate' | 'wreck' | 'key' | 'whale' | 'drill' | 'city'
 
-export type SystemId = 'jewelbox' | 'campfire' | 'nursery' | 'lighthouse' | 'duet' | 'metronome' | 'maw'
+export type SystemId = 'jewelbox' | 'campfire' | 'nursery' | 'lighthouse' | 'duet' | 'metronome' | 'maw' | 'birdcage' | 'aquarium' | 'chinashop'
 
 /** One line for each system, in the same order. */
 export type PlanetId =
@@ -35,17 +35,43 @@ export type PlanetId =
   | ('driftwood' | 'skerry' | 'foghorn')
   | ('alto' | 'basso')
   | ('tick' | 'tock')
+  | ('canary' | 'budgie' | 'cuckoo')
+  | ('goldfish' | 'bubble' | 'snail')
+  | ('humpty' | 'saucer' | 'sugar')
 
-export type PlaceId =
-  | ('harbor' | 'belt' | 'rings' | 'forge' | 'edge' | 'nest')
+/** The emptiness between the places of a system. */
+export type OpenId = `open-${SystemId}`
+
+export type PlaceId = NamedPlace | OpenId
+
+/** Everything one can point at on a map. */
+export type NamedPlace =
+  | ('chandelier' | 'harbor' | 'belt' | 'rings' | 'forge' | 'edge' | 'nest')
   | ('teahouse' | 'shore' | 'quarry' | 'tinderbox')
   | ('sandbox' | 'rattlerings')
   | ('reef' | 'fogbank' | 'driftfield')
   | ('stage' | 'pit' | 'crescendo')
   | ('downbeat' | 'silence' | 'offbeat')
   | 'graveyard'
+  | ('birdseed' | 'lostkey' | 'opendoor')
+  | ('castle' | 'oysters' | 'whalefall' | 'deepend')
+  | ('topshelf' | 'eggshells' | 'sugarbowl')
 
-export type Ore = 'iron' | 'ice' | 'glass' | 'crystal'
+export type Ore = 'iron' | 'ice' | 'glass' | 'crystal' | 'nectar' | 'pearl' | 'cobalt'
+/** What the rocks of a field look like, see src/sim/stones. */
+export type StoneKind = 'lumps' | 'seeds' | 'corals' | 'shards' | 'cubes'
+/** What floats between the rocks, see src/sim/flotsam. */
+export type FlotsamKind =
+  // Lost by somebody
+  | ('crate' | 'satellite' | 'fuel' | 'pod' | 'hulk')
+  // Nobody has ever built these
+  | ('jelly' | 'manta' | 'comet' | 'snowflake')
+  // Only found in some systems
+  | ('lantern' | 'gear')
+  | ('feather' | 'bell' | 'dandelion')
+  | 'bottle'
+  | ('teacup' | 'plate' | 'teapot' | 'spoon')
+export type GroupKind = 'spill' | 'graveyard' | 'depot' | 'train' | 'shoal' | 'flight' | 'comets' | 'flurry' | 'garland' | 'clockwork' | 'moult' | 'chime' | 'fluff' | 'teaset'
 /** One of a kind. Relics take no room and are never lost. */
 export type Relic = 'core' | 'spark'
 export type Item = Ore | Relic
@@ -53,6 +79,9 @@ export type Cargo = Record<Item, number>
 /** Taken out of wrecks. The workshop makes parts better with it, so it takes no room and is never lost either. */
 export type Salvage = 'scrap' | 'coil' | 'seed'
 export type Stock = Record<Salvage, number>
+/** What the foundry makes of ore. New parts are built from it, so it is kept in the city like salvage. */
+export type Material = 'plating' | 'optics' | 'coolant'
+export type Materials = Record<Material, number>
 /** Everything that can fly out of something that breaks. */
 export type Loot = Item | Salvage | 'carats' | 'xp'
 
@@ -108,6 +137,8 @@ export interface PilotInput {
   jumpTo: PlaceId | null
   /** Sells the cargo to whoever is close enough to buy it. */
   trade: boolean
+  /** Sets off into the open, or stops wherever the ship is by now. */
+  rush: boolean
 }
 
 /** On the way to another place, be it a cruise, a hyperjump or a flight through a gate. */
@@ -122,6 +153,23 @@ export interface JumpState {
   seconds: number
   /** Where the ship was in the old place when it left, and which way it flew. */
   departure: Vec3
+  heading: Vec3
+  /** Where the old place lay in the system, in kilometers from the star. */
+  origin: Vec3
+}
+
+/** Free flight across a system: wherever the pilot looks, for as long as they like. */
+export interface Rush {
+  /** The drive charges, the ship tears itself away, it flies, and it comes to a stop. */
+  phase: 'charge' | 'leave' | 'fly' | 'stop'
+  /** Seconds since the phase began. */
+  age: number
+  /** Kilometers per second. */
+  speed: number
+  /** The pilot has seen enough. */
+  isStopping: boolean
+  /** Where the ship set off, or where it is going to stop, in the meters of the place. */
+  anchor: Vec3
   heading: Vec3
 }
 
@@ -148,6 +196,8 @@ export interface ShipState {
   team: Team
   /** Whom it fights for in the war. Null for everybody who stays out of it. */
   faction: Faction | null
+  /** Pirates belong to the clan of the system they were met in. */
+  clan: SystemId | null
   level: number
   /** Null for everybody who flies a ship the way it left the factory. */
   fit: Fit | null
@@ -192,6 +242,7 @@ export interface ShipState {
   drilled: number
 
   jump: JumpState | null
+  rush: Rush | null
   warp: Warp | null
   /** 0..1, heat of a hull standing in the fierce light close to the star. */
   heat: number
@@ -247,9 +298,37 @@ export interface Sphere {
 export interface Rock extends Sphere {
   /** Tells where the rock belongs, so it is the same one on every visit. */
   id: string
+  kind: StoneKind
   ore: Ore | null
   /** How many pieces an untouched deposit holds. */
   pieces: number
+}
+
+/** Its sphere is the ball that others run into. */
+export interface Flotsam extends Sphere {
+  /** Tells where it belongs, so it is the same one on every visit. */
+  id: string
+  thing: FlotsamKind
+  /** Meters from its middle to its farthest point. */
+  size: number
+  /** Ships fly right through it, only shots do not. */
+  yields: boolean
+  /** The living wander around this point. */
+  home: Vec3
+  /** How it was turned at the beginning of time, and how it goes on turning: around this axis, by its length in radians per second. */
+  facing: Quat
+  spin: Vec3
+  /** Two numbers from 0 to 1. Whoever travels together has the first one in common, the second one is its own. */
+  beat: number
+  tint: number
+}
+
+/** A tank that is about to explode because another one has. */
+export interface Fuse {
+  /** The id of the tank. */
+  id: string
+  seconds: number
+  shipId: number
 }
 
 /** Something to pick up. It floats towards the nearest ship with room for it. */
@@ -269,8 +348,13 @@ export interface Drop {
 
 /** Pirates and patrols fight the same way, only not on the same side. */
 export interface FighterBrain {
-  mode: 'patrol' | 'approach' | 'attack' | 'break'
+  /** A run leads straight to the post, no matter who is in the way. */
+  mode: 'patrol' | 'approach' | 'attack' | 'break' | 'run'
   timer: number
+  /** The way around its prey, 1 for the right and -1 for the left. */
+  side: 1 | -1
+  /** Seconds left of a roll out of the line of fire. Below zero it counts how long ago that was. */
+  dodge: number
   breakDirection: Vec3
   burst: number
   /** Middle of the patrol route. */
@@ -473,6 +557,24 @@ export type WarStage =
   | 'won'
   | 'lost'
 
+/** What a commander asks for in the middle of a battle. */
+export type OrderKind =
+  /** Shoot them before they get to our flagship. */
+  | 'bombers'
+  /** One enemy who is better than the others. */
+  | 'ace'
+  /** Keep one of ours alive. */
+  | 'rescue'
+
+export interface WarOrder {
+  kind: OrderKind
+  /** Whom it is about, and how many of them there were in the beginning. */
+  shipIds: number[]
+  total: number
+  /** Seconds. */
+  left: number
+}
+
 /** A battle between two fleets. */
 export interface WarState {
   /** Which one it is, so that it still counts for the right hour when it takes longer. */
@@ -491,6 +593,10 @@ export interface WarState {
   reserves: Record<Faction, number>
   /** Seconds until the flagships fire at each other again. */
   salvoIn: number
+  order: WarOrder | null
+  lastOrder: OrderKind | null
+  /** Seconds until the next one. */
+  nextOrder: number
 }
 
 export type Goal =
@@ -527,6 +633,11 @@ export interface PilotState {
   ranks: Partial<Record<PartId, number>>
   cargo: Cargo
   stock: Stock
+  materials: Materials
+  /** Blueprints. Whoever has one can build the part instead of buying it. */
+  plans: PartId[]
+  /** Deals of the trading floor the pilot has already made in this hour. */
+  deals: { hour: number; taken: number[] }
   /** Number of finished chapters of the story. */
   chapter: number
   /** Paid work, offered once the story is over. */
@@ -542,15 +653,26 @@ export interface World {
   randomState: number
   nextId: number
   place: PlaceId
+  /** Where the place lies, in kilometers from the star. In the open it moves with the pilot. */
+  origin: Vec3
+  lastOrigin: Vec3
+  /** Where lost ships come back. */
+  haven: { position: Vec3; heading: Vec3 }
+  /** What waits for the pilots between two places. */
+  chance: Chance
+  /** The captain somebody has put a price on. */
+  bounty: Bounty | null
   ships: ShipState[]
   projectiles: ProjectileState[]
-  /** Rocks around the players. The field goes on forever, so only this part is kept. */
+  /** What floats around the players. It goes on forever, so only this part is kept. */
   rocks: Rock[]
-  /** Which cells of the field the rocks were gathered from. */
-  rocksKey: string
+  flotsam: Flotsam[]
+  /** Where these were gathered. */
+  surroundings: string
+  fuses: Fuse[]
   /** Pieces already taken from deposits, by the id of the rock. */
   mined: Record<string, number>
-  /** Damage done to rocks, by their id. Those that have taken too much are gone. */
+  /** Damage done to rocks and flotsam, by their id. Whatever has taken too much is gone. */
   worn: Record<string, number>
   drops: Drop[]
   brains: Record<number, FighterBrain>
@@ -572,6 +694,29 @@ export interface World {
   pilots: Record<number, PilotState>
 }
 
+/** What may turn up out of nowhere, see src/sim/encounters. */
+export type EncounterKind = 'ambush' | 'captain' | 'mayday' | 'trap' | 'convoy' | 'cache' | 'drift' | 'vein' | 'skirmish' | 'freighter'
+
+export interface Signal {
+  kind: EncounterKind
+  /** Seconds until the ship is too far away from it. */
+  left: number
+}
+
+export interface Chance {
+  /** Seconds of peace. Nobody knows how many. */
+  next: number
+  /** Something close to the way of a rushing ship. Whoever stops finds it. */
+  signal: Signal | null
+  /** What came last, so that nothing happens twice in a row. */
+  last: EncounterKind | null
+}
+
+export interface Bounty {
+  shipId: number
+  clan: SystemId
+}
+
 /** One-off happenings of a step. Graphics, sound and HUD react to these. */
 export type WorldEvent =
   | { type: 'gunFired'; shipId: number; gun: GunId | null; hardpoint: number; position: Vec3 }
@@ -579,6 +724,7 @@ export type WorldEvent =
   | { type: 'missileExploded'; position: Vec3 }
   | { type: 'shellExploded'; position: Vec3; radius: number }
   | { type: 'rockHit'; position: Vec3 }
+  | { type: 'flotsamHit'; flotsam: Flotsam; position: Vec3 }
   | { type: 'hullHit'; position: Vec3 }
   | { type: 'deflected'; shipId: number; attackerId: number; position: Vec3 }
   | { type: 'shipHit'; shipId: number; attackerId: number | null; position: Vec3; onShield: boolean; damage: number }
@@ -603,7 +749,21 @@ export type WorldEvent =
   | { type: 'pieceMined'; shipId: number; item: Item; position: Vec3 }
   /** Shot to pieces, or a deposit with nothing left inside. */
   | { type: 'rockBroken'; rock: Rock; shipId: number }
+  | { type: 'flotsamBroken'; flotsam: Flotsam; shipId: number }
+  | { type: 'tankExploded'; position: Vec3; radius: number }
   | { type: 'collected'; shipId: number; item: Loot; amount: number; position: Vec3 }
+  | { type: 'rushStarted'; shipId: number }
+  | { type: 'rushCancelled'; shipId: number }
+  | { type: 'rushLaunched'; shipId: number }
+  | { type: 'rushStopped'; shipId: number }
+  /** It stands still again. */
+  | { type: 'rushEnded'; shipId: number }
+  | { type: 'signalFound'; kind: EncounterKind }
+  | { type: 'signalLost'; kind: EncounterKind }
+  | { type: 'encountered'; kind: EncounterKind; clan: SystemId }
+  /** Somebody has flown into the dock of the city. */
+  | { type: 'docked'; shipId: number }
+  | { type: 'bountyPaid'; shipId: number; clan: SystemId; money: number; plan: PartId | null }
   | { type: 'jumpStarted'; shipId: number; to: PlaceId }
   | { type: 'jumpCancelled'; shipId: number }
   | { type: 'jumpLaunched'; shipId: number; to: PlaceId }
@@ -618,6 +778,8 @@ export type WorldEvent =
   /** One flagship shoots at the other. */
   | { type: 'salvoFired'; faction: Faction; giantId: number; targetId: number; position: Vec3 }
   | { type: 'warStage'; stage: WarStage; side: Faction }
+  | { type: 'orderGiven'; order: OrderKind }
+  | { type: 'orderClosed'; order: OrderKind; hasWon: boolean; points: number }
   /** What a pilot gets for a battle. Everybody is paid in full once an hour. */
   | { type: 'warPaid'; shipId: number; hasWon: boolean; isFirst: boolean; xp: number; money: number }
   | { type: 'questFinished'; shipId: number; quest: Quest }

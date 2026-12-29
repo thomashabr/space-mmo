@@ -27,20 +27,32 @@ interface Layout {
   magnify: number
   /** Room around the places. */
   inset: Inset
+  /** The same for the stars of the galaxy, if they need less of it. */
+  chart?: Inset
   /** What the title and the card need when a place would end up below them. */
   crowded: Pick<Inset, 'top' | 'right'>
 }
 
 const LAYOUTS: Record<'upright' | 'wide' | 'tight', Layout> = {
   /** There is height to spare, so the system is seen almost from the top. */
-  upright: { tilt: 74, magnify: 12, inset: { top: 0.14, right: 0.17, bottom: 0.44, left: 0.13 }, crowded: { top: 0.21, right: 0.17 } },
-  wide: { tilt: 52, magnify: 7, inset: { top: 0.17, right: 0.17, bottom: 0.11, left: 0.08 }, crowded: { top: 0.27, right: 0.3 } },
+  upright: {
+    tilt: 74,
+    magnify: 12,
+    inset: { top: 0.14, right: 0.17, bottom: 0.46, left: 0.13 },
+    chart: { top: 0.14, right: 0.09, bottom: 0.42, left: 0.09 },
+    crowded: { top: 0.21, right: 0.17 },
+  },
+  wide: { tilt: 52, magnify: 7, inset: { top: 0.17, right: 0.17, bottom: 0.11, left: 0.08 }, crowded: { top: 0.27, right: 0.33 } },
   /** The card needs most of the height or more than a quarter of the width, so it gets a side of its own. */
-  tight: { tilt: 52, magnify: 7, inset: { top: 0.17, right: 0.3, bottom: 0.11, left: 0.06 }, crowded: { top: 0.27, right: 0.3 } },
+  tight: { tilt: 52, magnify: 7, inset: { top: 0.17, right: 0.33, bottom: 0.11, left: 0.06 }, crowded: { top: 0.27, right: 0.33 } },
 }
-/** Where the title ends and the card begins, counted from the top left corner. */
-const TITLE_END = { x: 0.4, y: 0.24 }
-const CARD_START = { x: 0.7, y: 0.6 }
+/** Where the title ends and a long card begins, counted from the top left corner. */
+const TITLE_END = { x: 0.4, y: 0.2 }
+const CARD_TOP = 0.52
+/** The width of the card in map.css and some room beside it. */
+const cardStart = (width: number): number => 0.945 - MathUtils.clamp(width * 0.25, 230, 340) / width
+/** Pixels that the longest card takes from the height of an upright window, and the most it gets. */
+const CARD_HEIGHT = { pixels: 345, most: 0.56 }
 const TIGHT_ASPECT = 1.9
 const TIGHT_WIDTH = 920
 /** Size of the system for which the planets above are enlarged. Smaller ones need less of it. */
@@ -49,37 +61,55 @@ const USUAL_EXTENT = 9200
 const HANDOVER = { from: 0.28, to: 0.62 }
 
 function layoutFor(aspect: number): Layout {
-  if (aspect < 1) return LAYOUTS.upright
-  return aspect > TIGHT_ASPECT || window.innerWidth < TIGHT_WIDTH ? LAYOUTS.tight : LAYOUTS.wide
+  if (aspect >= 1) return aspect > TIGHT_ASPECT || window.innerWidth < TIGHT_WIDTH ? LAYOUTS.tight : LAYOUTS.wide
+  const { upright } = LAYOUTS
+  const card = Math.min(CARD_HEIGHT.most, CARD_HEIGHT.pixels / window.innerHeight)
+  const above = (inset: Inset): Inset => ({ ...inset, bottom: Math.max(inset.bottom, card) })
+  return { ...upright, inset: above(upright.inset), chart: above(upright.chart ?? upright.inset) }
 }
 
 /** Kilometers from the star to the farthest place. */
 const extentOf = (system: SystemId): number =>
   Math.max(...SYSTEMS[system].places.map((id) => Math.hypot(PLACES[id].position.x, PLACES[id].position.z)))
 
-/** Everything that has to be visible on the map of a system, its star with some room around it included. */
-function spotsOf(system: SystemId): Vec3[] {
-  const room = extentOf(system) * 0.42
-  const around = [-1, 1].flatMap((side) => [
-    { x: side * room, y: 0, z: 0 },
-    { x: 0, y: 0, z: side * room },
-  ])
-  return [...SYSTEMS[system].places.map((id) => PLACES[id].position), ...around]
+/** Something that has to be visible on a map, and how far it reaches in all directions. */
+interface Spot {
+  at: Vec3
+  reach: number
 }
 
-const STARS = SYSTEM_IDS.map((id) => SYSTEMS[id].position)
+/** Places, and the star of the system with some room around it. */
+function spotsOf(system: SystemId, magnify: number): Spot[] {
+  const room = extentOf(system) * 0.42
+  const around = [-1, 1].flatMap((side) => [
+    { at: { x: side * room, y: 0, z: 0 }, reach: 0 },
+    { at: { x: 0, y: 0, z: side * room }, reach: 0 },
+  ])
+  const places = SYSTEMS[system].places.map((id) => {
+    const { planet, position } = PLACES[id]
+    if (!planet) return { at: position, reach: 0 }
+    const { position: at, radius, ring } = PLANETS[planet]
+    return { at, reach: radius * magnify * (ring?.outer ?? 1) }
+  })
+  return [...places, ...around]
+}
+
+const STARS = SYSTEM_IDS.map((id) => ({ at: SYSTEMS[id].position, reach: 0 }))
 
 /** Where the camera stands and what is in the middle of its picture. */
 interface Frame {
   eye: Vector3
   center: Vector3
-  /** Every point as it appears, -1 to 1 from left to right and from the bottom to the top. */
+  /** Every spot as it appears. */
   seen: Seen[]
 }
 
+/** Its middle, -1 to 1 from left to right and from the bottom to the top, and half its width and height. */
 interface Seen {
   x: number
   y: number
+  wide: number
+  high: number
 }
 
 /** What the rest of the picture has to know about the map. */
@@ -160,7 +190,7 @@ export class MapView {
     if (lift === 0) return { system, magnify: 1, lift, chart, veil }
     const t = MathUtils.smootherstep(lift, 0, 1)
     const layout = layoutFor(camera.aspect)
-    const { eye, center } = frameClear(spotsOf(system), layout, camera.aspect)
+    const { eye, center } = frameClear(spotsOf(system, magnifyFor(system, layout)), layout, camera.aspect)
     turn.setFromRotationMatrix(matrix.lookAt(eye, center, camera.up))
     // On the way out the system shrinks to a point before the galaxy takes over.
     eye.lerp(center, -9 * MathUtils.clamp(zoom / HANDOVER.to, 0, 1) ** 3)
@@ -191,7 +221,7 @@ export class MapView {
 
   /** Starts right above the star of the system and draws back until all stars fit in. */
   private placeChart(layout: Layout, aspect: number): void {
-    const { eye, center } = frameClear(STARS, layout, aspect)
+    const { eye, center } = frameClear(STARS, { ...layout, inset: layout.chart ?? layout.inset }, aspect)
     const { x, y, z } = SYSTEMS[this.system].position
     const u = MathUtils.smootherstep(this.zoom, HANDOVER.from * 0.6, 1)
     const nearness = 0.04 ** (1 - u)
@@ -220,13 +250,12 @@ export class MapView {
 const magnifyFor = (system: SystemId, { magnify }: Layout): number => Math.max(1, (magnify * extentOf(system)) / USUAL_EXTENT)
 
 /** Fills the screen with all points, but keeps them out of the corners where words are. */
-function frameClear(spots: readonly Vec3[], { tilt, inset, crowded }: Layout, aspect: number): Frame {
+function frameClear(spots: readonly Spot[], { tilt, inset, crowded }: Layout, aspect: number): Frame {
   const first = frame(spots, tilt, inset, aspect)
   const isBelow = { title: false, card: false }
-  for (const { x, y } of first.seen) {
-    const [across, down] = [(x + 1) / 2, (1 - y) / 2]
-    isBelow.title ||= across < TITLE_END.x && down < TITLE_END.y
-    isBelow.card ||= across > CARD_START.x && down > CARD_START.y
+  for (const { x, y, wide, high } of first.seen) {
+    isBelow.title ||= (x - wide + 1) / 2 < TITLE_END.x && (1 - y - high) / 2 < TITLE_END.y
+    isBelow.card ||= (x + wide + 1) / 2 > cardStart(window.innerWidth) && (1 - y + high) / 2 > CARD_TOP
   }
   if (!isBelow.title && !isBelow.card) return first
   return frame(spots, tilt, { ...inset, top: isBelow.title ? crowded.top : inset.top, right: isBelow.card ? crowded.right : inset.right }, aspect)
@@ -234,27 +263,29 @@ function frameClear(spots: readonly Vec3[], { tilt, inset, crowded }: Layout, as
 
 /** Perspective makes the fit a matter of trying, but it settles quickly. */
 const FIT_STEPS = 8
+/** Insets already leave room for discs of this size, half as wide and as high as the screen being 1. */
+const USUAL_DISC = { wide: 0.05, high: 0.08 }
 
 /** Finds the spot from which all points fill the free part of the screen, whatever its shape and their unit. */
-function frame(spots: readonly Vec3[], tilt: number, inset: Inset, aspect: number): Frame {
+function frame(spots: readonly Spot[], tilt: number, inset: Inset, aspect: number): Frame {
   const tan = Math.tan(MathUtils.degToRad(FOV / 2))
   const sin = Math.sin(MathUtils.degToRad(tilt))
   const cos = Math.cos(MathUtils.degToRad(tilt))
   const eye = new Vector3()
   const center = new Vector3()
-  let distance = Math.max(...spots.map(({ x, y, z }) => Math.hypot(x, y, z))) * 2.6
+  let distance = Math.max(...spots.map(({ at: { x, y, z } }) => Math.hypot(x, y, z))) * 2.6
   const look = (): Seen[] => {
     eye.set(0, sin, cos).multiplyScalar(distance).add(center)
-    return spots.map(({ x, y, z }) => {
+    return spots.map(({ at: { x, y, z }, reach }) => {
       point.set(x, y, z).sub(eye)
-      const depth = -point.y * sin - point.z * cos
-      return { x: point.x / (depth * tan * aspect), y: (point.y * cos - point.z * sin) / (depth * tan) }
+      const half = (-point.y * sin - point.z * cos) * tan
+      return { x: point.x / (half * aspect), y: (point.y * cos - point.z * sin) / half, wide: reach / (half * aspect), high: reach / half }
     })
   }
   for (let step = 0; step < FIT_STEPS; step++) {
     const seen = look()
-    const across = fit(seen.map(({ x }) => x), inset.left, inset.right)
-    const upwards = fit(seen.map(({ y }) => y), inset.bottom, inset.top)
+    const across = fit(seen.map(({ x, wide }) => [x, Math.max(0, wide - USUAL_DISC.wide)]), inset.left, inset.right)
+    const upwards = fit(seen.map(({ y, high }) => [y, Math.max(0, high - USUAL_DISC.high)]), inset.bottom, inset.top)
     center.x += across.shift * distance * tan * aspect
     center.z -= (upwards.shift * distance * tan) / sin
     distance *= Math.max(across.scale, upwards.scale)
@@ -262,9 +293,9 @@ function frame(spots: readonly Vec3[], tilt: number, inset: Inset, aspect: numbe
   return { seen: look(), eye, center }
 }
 
-/** How far points between -1 and 1 have to move and shrink to leave these shares of the screen free. */
-function fit(points: readonly number[], before: number, after: number): { shift: number; scale: number } {
-  const low = Math.min(...points)
-  const high = Math.max(...points)
+/** How far everything has to move and shrink to leave these shares of the screen free. Spots are given by their middle, from -1 to 1, and their reach. */
+function fit(spots: readonly (readonly [middle: number, reach: number])[], before: number, after: number): { shift: number; scale: number } {
+  const low = Math.min(...spots.map(([middle, reach]) => middle - reach))
+  const high = Math.max(...spots.map(([middle, reach]) => middle + reach))
   return { shift: (low + high) / 2 - (before - after), scale: (high - low) / (2 - 2 * (before + after)) }
 }

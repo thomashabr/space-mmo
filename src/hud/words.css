@@ -22,11 +22,10 @@
 }
 
 .banner__title {
-  font-size: clamp(34px, 8.5vh, 92px);
-  font-weight: var(--name-weight);
-  font-stretch: 125%;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-size: clamp(32px, 7vh, 76px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
 }
 
 /* The word opens up like a shutter. */
@@ -46,7 +45,7 @@
 
 .advice {
   position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + var(--edge) + 4.2em);
+  bottom: calc(env(safe-area-inset-bottom) + var(--edge) + 2.1em);
   left: 50%;
   width: max-content;
   max-width: 80vw;
@@ -86,9 +85,8 @@
 }
 
 .travel__name {
-  font-size: clamp(20px, 5vh, 50px);
-  font-weight: var(--name-weight);
-  font-stretch: 76%;
+  font-size: clamp(20px, 4.4vh, 44px);
+  font-weight: 400;
   line-height: 1;
   letter-spacing: -0.02em;
   transition: font-size 0.8s cubic-bezier(0.16, 1, 0.3, 1);

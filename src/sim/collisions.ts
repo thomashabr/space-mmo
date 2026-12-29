@@ -1,8 +1,11 @@
 import { damageShip } from './combat.ts'
+import { RAMMING } from './config.ts'
+import { isGone, strike } from './flotsam/breaking.ts'
+import { isFlotsam } from './flotsam/index.ts'
 import { add, addScaled, dot, isWithin, lengthOf, normalize, scale, sub, type Vec3 } from './math.ts'
 import { isPresent, reachOf, specOf, spheresOf } from './ships.ts'
-import { extentOf, type Solid } from './solids.ts'
-import type { ShipState, World, WorldEvent } from './types.ts'
+import { clearanceOf, type Solid } from './solids.ts'
+import type { Flotsam, ShipState, World, WorldEvent } from './types.ts'
 
 const BOUNCE = 0.45
 const DAMAGE_PER_SPEED = 0.11
@@ -29,6 +32,16 @@ function bounce(ship: ShipState, outward: Vec3, depth: number, events: WorldEven
   damageShip(ship, Math.min(MAX_COLLISION_DAMAGE, inwardSpeed * DAMAGE_PER_SPEED), point, null, events)
 }
 
+/** Whether something gives way. It is weaker than most ships, but not than all of them. */
+function ram(world: World, ship: ShipState, flotsam: Flotsam, outward: Vec3, events: WorldEvent[]): boolean {
+  const speed = -dot(ship.velocity, outward)
+  if (speed < HARMLESS_SPEED) return false
+  strike(world, flotsam, speed * specOf(ship).radius * RAMMING.force, ship.id, events)
+  if (!isGone(world, flotsam)) return false
+  ship.velocity = scale(ship.velocity, 1 - RAMMING.drag)
+  return true
+}
+
 export function resolveCollisions(world: World, solids: readonly Solid[], events: WorldEvent[]): void {
   // Parts of a giant sit on its hull, which already stops everybody.
   const flying = world.ships.filter((ship) => isPresent(ship) && !ship.mount)
@@ -38,15 +51,17 @@ export function resolveCollisions(world: World, solids: readonly Solid[], events
     const { radius } = specOf(ship)
     let spheres: Vec3[] | null = null
     for (const solid of solids) {
-      if (!isWithin(ship.position, solid.position, solid.radius + reaches[i])) continue
+      if (solid.yields || !isWithin(ship.position, solid.position, solid.radius + reaches[i])) continue
+      if (isFlotsam(solid) && isGone(world, solid)) continue
       // Seen from the ship, so that a push out of one solid counts for the next one.
       spheres ??= spheresOf(ship).map((middle) => sub(middle, ship.position))
       for (const sphere of spheres) {
         const offset = sub(add(ship.position, sphere), solid.position)
-        const far = lengthOf(offset) - radius
-        if (far >= solid.radius) continue
-        const gap = far - extentOf(solid, offset)
-        if (gap < 0) bounce(ship, normalize(offset), -gap, events)
+        if (lengthOf(offset) - radius >= solid.radius) continue
+        const { gap, outward } = clearanceOf(solid, offset)
+        if (gap >= radius) continue
+        if (isFlotsam(solid) && ram(world, ship, solid, outward, events)) break
+        bounce(ship, outward, radius - gap, events)
       }
     }
   }

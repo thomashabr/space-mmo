@@ -37,7 +37,7 @@
       }
     },
     {
-      "files": ["src/sim/systems/**"],
+      "files": ["src/sim/*/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

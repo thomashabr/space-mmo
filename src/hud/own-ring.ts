@@ -44,7 +44,6 @@ export class OwnRing {
   private readonly lost: Attribute
   private readonly heat: Attribute
   private readonly speed: TextValue
-  private readonly stretch: StyleValue
   private readonly threats: { d: Attribute; opacity: Attribute }[]
   private readonly wounds: Wound[]
   private nextWound = 0
@@ -87,7 +86,6 @@ export class OwnRing {
     this.lost = new Attribute(lost, 'd')
     this.heat = new Attribute(heat, 'd')
     this.speed = new TextValue(speed)
-    this.stretch = new StyleValue(speed, 'font-stretch')
     this.threats = threats.map((threat) => ({ d: new Attribute(threat, 'd'), opacity: new Attribute(threat, 'opacity') }))
     this.wounds = wounds.map((wound) => ({ path: wound, opacity: new Attribute(wound, 'opacity'), age: WOUND_SECONDS }))
   }
@@ -122,7 +120,6 @@ export class OwnRing {
 
     this.speed.set(String(Math.round(frame.speed)))
     // The faster the ship, the wider the digits.
-    this.stretch.set(`${Math.round(84 + Math.min(1, frame.pace / 1.9) * 41)}%`)
     this.drawThreats(frame)
     this.fadeWounds(dt)
   }

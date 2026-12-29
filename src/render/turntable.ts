@@ -7,14 +7,26 @@ import { HULL_VIEWS } from './ships/hulls/views.ts'
 /** Seconds for one lazy turn of the ship on display. */
 const SECONDS_PER_TURN = 60
 const FOV = 34
-/** Where the camera stands, in multiples of the reach of the ship. */
-const EYE = new Vector3(-0.92, 0.74, 3.9)
-/** A tall screen has a wider view. The ship on it keeps this far from the edges while it turns, in multiples of its reach. */
-const TALL = { fov: 52, halfWidth: 1.05, halfHeight: 0.56 }
+/** Tall screens have a wider view. */
+const TALL_FOV = 52
+/** From where the camera looks at the ship. */
+const EYE = new Vector3(-0.92, 0.74, 3.9).normalize()
+/** The width a ship takes to both sides while it turns, in multiples of its reach. */
+const HALF_WIDTH = 1.24
 /** How quickly the camera glides to a part and back. */
 const GLIDE = 3.4
 /** Close to a part the ship only sways, otherwise the part would turn away before anybody has seen it. */
 const SWAY = { angle: 0.16, speed: 0.42 }
+
+/** The free part of the screen, as shares of its width and height from the upper left corner. */
+export interface Room {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+const SIDES = ['left', 'right', 'top', 'bottom'] as const
 
 interface Angles {
   yaw: number
@@ -54,7 +66,7 @@ function shotOf(slot: Slot, hull: HullId): Shot {
 const closestTo = (reference: number, angle: number): number =>
   reference + MathUtils.euclideanModulo(angle - reference + Math.PI, Math.PI * 2) - Math.PI
 
-/** Shows a ship in the hangar: it turns by itself and by hand. */
+/** Shows a ship at its berth: it turns by itself and by hand. */
 export class Turntable {
   readonly turn = new Quaternion()
   private yaw = 2.35
@@ -64,15 +76,16 @@ export class Turntable {
   private hull: HullId = 'ironclad'
   /** Glides from one size to the next when somebody walks along the shelf with ships. */
   private reach = HULL_VIEWS.ironclad.reach
+  private rise = HULL_VIEWS.ironclad.rise
   private slot: Slot | null = null
   /** Where the ship is turning by itself. Null once somebody has taken it into their own hands. */
   private goal: Partial<Angles> | null = null
   private seconds = 0
   private readonly focus = MIDDLE.clone()
   private distance = 1
-  /** Share of a tall screen above the text, where the ship has its place. */
-  private headroom = 0.3
-  private headroomGoal = 0.3
+  /** Where the ship has its place between the words. */
+  private readonly room: Room = { left: 0, right: 1, top: 0, bottom: 1 }
+  private roomGoal = this.room
   private readonly angles = new Euler(0, 0, 0, 'YXZ')
   private readonly look = new Matrix4()
 
@@ -101,18 +114,18 @@ export class Turntable {
   }
 
   /** Glides close to the parts of one slot, or back to where the whole ship can be seen. */
-  show(slot: Slot | null, headroom: number): void {
-    this.headroomGoal = headroom
+  show(slot: Slot | null, room: Room): void {
+    this.roomGoal = room
     if (slot === this.slot) return
     this.slot = slot
     this.seconds = 0
     this.goal = slot ? shotOf(slot, this.hull) : { pitch: 0, roll: 0 }
   }
 
-  /** The text has moved to another height. */
-  resize(headroom: number): void {
-    this.headroom = headroom
-    this.headroomGoal = headroom
+  /** The words have moved without anybody watching. */
+  resize(room: Room): void {
+    this.roomGoal = room
+    Object.assign(this.room, room)
   }
 
   update(dt: number): void {
@@ -132,22 +145,24 @@ export class Turntable {
     const { focus, distance } = this.slot ? shotOf(this.slot, this.hull) : { focus: MIDDLE, distance: 1 }
     this.focus.lerp(focus, 1 - Math.exp(-GLIDE * dt))
     this.distance = MathUtils.damp(this.distance, distance, GLIDE, dt)
-    this.reach = MathUtils.damp(this.reach, HULL_VIEWS[this.hull].reach, GLIDE, dt)
-    this.headroom = MathUtils.damp(this.headroom, this.headroomGoal, GLIDE, dt)
+    const { reach, rise } = HULL_VIEWS[this.hull]
+    this.reach = MathUtils.damp(this.reach, reach, GLIDE, dt)
+    this.rise = MathUtils.damp(this.rise, rise, GLIDE, dt)
+    for (const side of SIDES) this.room[side] = MathUtils.damp(this.room[side], this.roomGoal[side], GLIDE, dt)
   }
 
-  /** Leaves room for the text: beside the ship on wide screens, below it on tall ones. */
+  /** Puts the ship into the middle of the free part of the screen, as large as it fits. */
   frame(camera: PerspectiveCamera, ship: Vector3): CameraPose {
     const { aspect } = camera
-    const isTall = aspect < 1
-    const fov = isTall ? TALL.fov : FOV
+    const { left, right, top, bottom } = this.room
+    const fov = aspect < 1 ? TALL_FOV : FOV
     const halfHeight = Math.tan(MathUtils.degToRad(fov / 2))
-    const away = EYE.clone()
-    if (isTall) away.setLength(Math.max(TALL.halfWidth / aspect, TALL.halfHeight / this.headroom) / halfHeight)
-    away.multiplyScalar(this.reach * this.distance)
+    const halfWidth = halfHeight * aspect
+    const fit = Math.max(HALF_WIDTH / (halfWidth * (right - left)), this.rise / (halfHeight * (bottom - top)))
+    const away = EYE.clone().multiplyScalar(fit * this.reach * this.distance)
     const turn = new Quaternion().setFromRotationMatrix(this.look.lookAt(away, MIDDLE, camera.up))
-    const sideways = isTall ? 0 : -Math.atan(halfHeight * aspect * 0.44)
-    const down = isTall ? -Math.atan(halfHeight * (1 - this.headroom)) : 0
+    const sideways = Math.atan(halfWidth * (left + right - 1))
+    const down = -Math.atan(halfHeight * (1 - top - bottom))
     turn.multiply(new Quaternion().setFromEuler(new Euler(down, sideways, 0, 'YXZ')))
 
     const offset = this.focus.clone().applyQuaternion(this.turn).add(away)

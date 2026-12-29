@@ -1,7 +1,7 @@
 // The story in words. Change anything here freely, the rules only know the ids.
 // What each chapter asks for is written in src/sim/quests.ts.
 
-import type { ChapterId, ContractId, Goal, Item, Quest, Salvage } from '../sim/types.ts'
+import type { ChapterId, ContractId, Goal, Item, Quest, Salvage, SystemId } from '../sim/types.ts'
 import { LANDMARK_NAMES, PLACE_TEXTS } from './galaxy.ts'
 
 export const ITEM_NAMES: Record<Item | Salvage, string> = {
@@ -9,6 +9,9 @@ export const ITEM_NAMES: Record<Item | Salvage, string> = {
   ice: 'Ice',
   glass: 'Glass',
   crystal: 'Crystals',
+  nectar: 'Nectar',
+  pearl: 'Pearls',
+  cobalt: 'Cobalt',
   core: 'Navigation core',
   spark: 'Spark',
   scrap: 'Scrap',
@@ -108,6 +111,27 @@ export function nameOfGoal(goal: Goal): string {
     case 'raid':
       return 'Firebird'
   }
+}
+
+/** What Vilma has to say about a system when a pilot gets there. One line of each list is picked at random. */
+export const GREETINGS: Partial<Record<SystemId, string[]>> = {
+  campfire: ['You made it to Campfire. Warm your hands, but not for long. That star bites.', 'Campfire. Try the Teahouse. They have been pouring from the same pot for a century.'],
+  nursery: ['That is the Nursery. Everything there is brand new, so please do not break it.'],
+  lighthouse: ['You are at the Lighthouse. I can see that star from here, and I do not even have a window on that side.'],
+  duet: ['Duet. Two suns, so you get two shadows. One of them may be a pirate.'],
+  metronome: ['Metronome. That star has been dead for ages, and it is still more punctual than my freighters.'],
+  birdcage: [
+    'Birdcage. Somebody put a star in a cage, and nobody asked the star.',
+    'That is the Birdcage. If you find the door open, you did not hear it from me.',
+  ],
+  aquarium: [
+    'Aquarium. It only looks like water, so do not hold your breath. The pearls are real, though.',
+    'You are in the Aquarium. The light comes from above, and nobody has ever been up there to ask why.',
+  ],
+  chinashop: [
+    "China Shop. Everything out there is somebody's good set. If you break it, sell me the pieces.",
+    'The China Shop. The sky broke once and they mended it with gold. I would have used tape.',
+  ],
 }
 
 /** Said once, after the last chapter. */

@@ -1,6 +1,6 @@
 import { type BufferGeometry, MathUtils, Matrix4, Vector3 } from 'three'
-import { DOCKS } from '../../sim/lanes.ts'
-import { PIERS } from '../../sim/solids.ts'
+import { PIERS } from '../../sim/landmarks/station.ts'
+import { DOCKS } from '../../sim/docks.ts'
 import { addMast, addStrip, addWindows, at, type HullBox, LAMP, mostly, planted, tipped } from '../ships/hulls/fittings.ts'
 import { evenly } from '../ships/kit/cladding.ts'
 import { createDice } from '../ships/kit/dice.ts'
@@ -11,7 +11,7 @@ import { TONE } from '../ships/kit/tones.ts'
 import { createBuilding, slabs, WALL } from './building.ts'
 
 // A city around a needle, seven hundred meters tall. People live on the plate, big ships
-// lie at its piers and traders stop below. Its solid parts are in src/sim/solids.ts.
+// lie at its piers and traders stop below. Its solid parts are in src/sim/landmarks.
 
 const SIDES = 14
 /** Meters from the axis of the station to the wall that traders stop at. */

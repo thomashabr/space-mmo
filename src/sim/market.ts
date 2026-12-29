@@ -18,7 +18,7 @@ export interface Buyer {
   shortage: Ore | null
 }
 
-const MARKETS = PLACE_IDS.filter((place) => PLACES[place].market)
+const MARKETS: readonly PlaceId[] = PLACE_IDS.filter((place) => PLACES[place].market)
 
 export const stationOf = (place: PlaceId): LandmarkSpec | undefined => PLACES[place].landmarks.find(({ kind }) => kind === 'station')
 

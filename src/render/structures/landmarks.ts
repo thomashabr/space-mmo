@@ -1,14 +1,20 @@
 import { Group, type Object3D, Vector3 } from 'three'
 import { PLACE_IDS, PLACES } from '../../sim/atlas.ts'
-import { DOCKS } from '../../sim/lanes.ts'
+import { PIERS } from '../../sim/landmarks/station.ts'
+import { DOCKS } from '../../sim/docks.ts'
 import { lookRotation } from '../../sim/math.ts'
-import { PIERS } from '../../sim/solids.ts'
+import type { LandmarkSpec } from '../../sim/systems/system.ts'
 import type { PlaceId } from '../../sim/types.ts'
 import type { SpriteBatch } from '../effects/sprites.ts'
+import { Errands } from '../errands.ts'
 import { LIGHT } from '../palette.ts'
 import { copyQuat, copyVec } from '../pose.ts'
+import type { Finishes } from '../ships/finish/finishes.ts'
+import type { Stage } from '../stage.ts'
+import { type CityQuality, CityView } from './city/index.ts'
+import { type Colossus, isColossus, raiseColossus } from './colossi.ts'
 import { GateView } from './gate-view.ts'
-import { createSectionBody } from './giant-view.ts'
+import { createSectionBody, groupOf } from './giant-view.ts'
 import type { Structures } from './index.ts'
 import { QUAY, TIPS } from './station.ts'
 
@@ -26,21 +32,55 @@ interface Crowd {
   group: Group
   gates: GateView[]
   stations: Object3D[]
+  city: CityView | null
 }
 
-/** Stations, gates and wrecks. They stay where they are, so they are built once and shown at their place. */
+/** Everything huge that stays where it is, so it is built once and shown at its place. */
 export class Landmarks {
   readonly group = new Group()
+  private readonly stage: Stage
+  private readonly finishes: Finishes
   private readonly places = new Map<PlaceId, Crowd>()
+  private readonly errands = new Errands()
+  /** Those that somebody has already asked for. */
+  private readonly colossi = new Set<Colossus>()
   private time = 0
 
-  constructor(structures: Structures) {
+  constructor(stage: Stage, structures: Structures, finishes: Finishes, city: CityQuality) {
+    this.stage = stage
+    this.finishes = finishes
     for (const id of PLACE_IDS) {
       if (PLACES[id].landmarks.length === 0) continue
-      const crowd = gather(id, structures)
+      const crowd = gather(id, structures, () => new CityView(finishes, city))
       this.places.set(id, crowd)
       this.group.add(crowd.group)
     }
+  }
+
+  /** Somebody is on the way to another place, or already there. */
+  prepare(place: PlaceId): void {
+    for (const landmark of PLACES[place].landmarks) if (isColossus(landmark.kind)) this.raise(landmark.kind, landmark, place)
+  }
+
+  private raise(kind: Colossus, landmark: LandmarkSpec, place: PlaceId): void {
+    if (this.colossi.has(kind)) return
+    this.colossi.add(kind)
+    const steps = raiseColossus(this.stage.renderer, this.finishes, kind)
+    this.errands.add(() => {
+      const { done, value: finished } = steps.next()
+      if (done) void finished.then(async (parts) => {
+        const body = groupOf(parts)
+        await this.stage.prepare(body)
+        settle(body, landmark)
+        this.places.get(place)?.group.add(body)
+      })
+      return done === true
+    })
+  }
+
+  /** Has to be called even while nothing is in sight. */
+  work(): void {
+    this.errands.work()
   }
 
   /** `gate` 0 is a ruin, 1 an open gate. */
@@ -51,6 +91,7 @@ export class Landmarks {
     if (!here) return
     for (const view of here.gates) view.update(gate, dt)
     for (const station of here.stations) this.blink(station, sprites)
+    here.city?.update(dt, this.stage.pixelsPerWidth, sprites)
   }
 
   private blink(station: Object3D, sprites: SpriteBatch): void {
@@ -63,22 +104,31 @@ export class Landmarks {
 }
 
 /** Copies share their geometry, so another station costs next to nothing. */
-function gather(place: PlaceId, { station, wreck, gate: shape }: Structures): Crowd {
-  const crowd: Crowd = { group: new Group(), gates: [], stations: [] }
+function gather(place: PlaceId, { station, wreck, gate: shape }: Structures, buildCity: () => CityView): Crowd {
+  const crowd: Crowd = { group: new Group(), gates: [], stations: [], city: null }
   crowd.group.visible = false
-  for (const { kind, position, heading } of PLACES[place].landmarks) {
+  for (const landmark of PLACES[place].landmarks) {
+    const { kind } = landmark
+    if (isColossus(kind)) continue
     let body: Object3D
     if (kind === 'gate') {
       const gate = new GateView(shape)
       crowd.gates.push(gate)
       body = gate.group
+    } else if (kind === 'city') {
+      crowd.city = buildCity()
+      body = crowd.city.group
     } else {
       body = createSectionBody(kind === 'station' ? station : wreck)
       if (kind === 'station') crowd.stations.push(body)
     }
-    copyVec(body.position, position)
-    copyQuat(body.quaternion, lookRotation(heading))
+    settle(body, landmark)
     crowd.group.add(body)
   }
   return crowd
+}
+
+function settle(body: Object3D, { position, heading }: LandmarkSpec): void {
+  copyVec(body.position, position)
+  copyQuat(body.quaternion, lookRotation(heading))
 }

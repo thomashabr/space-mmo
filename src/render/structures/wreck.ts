@@ -10,7 +10,7 @@ import { addNozzle } from './parts.ts'
 import { createSection, HEAVY, type Section } from './structure.ts'
 
 // The freighter Albatros. It broke in two and its lights went out long ago, so
-// nothing here glows. See the wreck in src/sim/solids.ts for its solid parts.
+// nothing here glows. Its solid parts are in src/sim/landmarks.
 
 const FADED: Pot = { swatch: SWATCH.main }
 const PATCHED: Pot = { swatch: SWATCH.second }

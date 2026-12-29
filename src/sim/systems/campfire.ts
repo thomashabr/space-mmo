@@ -16,9 +16,17 @@ export const places = {
     planet: 'kettle',
     arrival: { position: vec3(0, 40, 0), heading: vec3(-0.978, -0.02, -0.209) },
     danger: 1,
+    drift: {
+      density: 0.12, loners: ['lantern', 'crate', 'lantern'],
+      chance: 0.2, groups: ['garland', 'spill'],
+      sights: [
+        { group: 'garland', yaw: 20, pitch: 6, distance: 430 },
+        { group: 'garland', yaw: -26, pitch: 10, distance: 900 },
+      ],
+    },
     landmarks: [{ kind: 'station', position: vec3(-1040, -60, 330), heading: vec3(1, 0, -0.2) }],
     // Tea needs water more than anything else.
-    market: { iron: 32, ice: 88, glass: 92, crystal: 184 },
+    market: { iron: 32, ice: 88, glass: 92, crystal: 184, nectar: 188, pearl: 222, cobalt: 248 },
   },
   shore: {
     ...EMPTY,
@@ -26,7 +34,12 @@ export const places = {
     planet: 'cinder',
     arrival: { position: vec3(0, 60, 0), heading: vec3(-0.416, -0.02, 0.909) },
     danger: 3,
-    field: { axis: normalize(vec3(0.1, 1, -0.12)), thickness: 460, density: 1, mountains: 0.55, ore: 'glass', richness: 0.32 },
+    drift: {
+      density: 0.13, loners: ['fuel', 'pod', 'lantern', 'hulk'],
+      chance: 0.26, groups: ['graveyard', 'spill', 'garland'],
+      sights: [{ group: 'spill', yaw: 12, pitch: 6, distance: 640 }],
+    },
+    field: { axis: normalize(vec3(0.1, 1, -0.12)), thickness: 460, density: 0.52, mountains: 0.34, ore: 'glass', richness: 0.38 },
     peaks: [
       { yaw: -40, pitch: -9, distance: 620, radius: 205 },
       { yaw: -20, pitch: 13, distance: 2300, radius: 360 },
@@ -44,7 +57,12 @@ export const places = {
     planet: 'flint',
     arrival: { position: vec3(0, 80, 0), heading: vec3(-0.469, -0.02, -0.883) },
     danger: 3,
-    field: { axis: normalize(vec3(-0.1, 1, 0.08)), thickness: 340, density: 1.9, mountains: 0.9, ore: 'iron', richness: 0.3 },
+    drift: {
+      density: 0.16, loners: ['crate', 'fuel', 'hulk'],
+      chance: 0.3, groups: ['depot', 'spill', 'graveyard'],
+      sights: [{ group: 'depot', yaw: -14, pitch: -5, distance: 700 }],
+    },
+    field: { axis: normalize(vec3(-0.1, 1, 0.08)), thickness: 340, density: 0.9, mountains: 0.55, ore: 'iron', richness: 0.36 },
     peaks: [
       { yaw: 42, pitch: 10, distance: 600, radius: 215 },
       { yaw: 25, pitch: -9, distance: 1600, radius: 300 },

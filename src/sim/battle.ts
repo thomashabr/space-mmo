@@ -1,11 +1,13 @@
 import { PLACES } from './atlas.ts'
+import { approachTo, type Berth, berth, flagshipOf, frontOf, isHeavy, MELEE, mooringOf, strengthOf } from './battlefield.ts'
 import { FLEETS, WAR } from './config.ts'
 import { giveXp } from './experience.ts'
 import { addGiant, escape } from './giants.ts'
-import { add, addScaled, cross, mix, normalize, scale, sub, UP, type Vec3, vec3 } from './math.ts'
+import { add, addScaled, lengthOf, normalize, sub, type Vec3, vec3 } from './math.ts'
+import { dropOrder, stepOrders } from './orders.ts'
 import { randomBetween, randomDirection } from './random.ts'
 import { addSquad } from './squads.ts'
-import type { Faction, FlagshipKind, GiantState, WarStage, WarshipKind, WarState, World, WorldEvent } from './types.ts'
+import type { Faction, FlagshipKind, WarStage, WarshipKind, WarState, World, WorldEvent } from './types.ts'
 import { battleAt, enemyOf, sideOf } from './war.ts'
 import { warpOut } from './warp.ts'
 
@@ -14,30 +16,18 @@ import { warpOut } from './warp.ts'
 
 export const FLAGSHIPS: Record<Faction, FlagshipKind> = { vela: 'meridian', mara: 'hunger' }
 
-interface Berth {
-  /** Meters ahead of, to the right of and above the point where pilots arrive. */
-  ahead: number
-  right: number
-  up: number
-}
-
-/** Pilots come in beside the battle: their own flagship on the left, the other one on the right and everybody else in between. */
-const BERTHS: Record<'ours' | 'theirs', Berth> = {
-  ours: { ahead: 2150, right: -1080, up: 330 },
-  theirs: { ahead: 2050, right: 1180, up: 0 },
-}
 /** How far a flagship turns its nose from the enemy towards the pilots. The Hunger shows them its mouth, the Meridian its city. */
 const STANCE: Record<FlagshipKind, number> = { meridian: -0.5, hunger: 0.4 }
-/** Where a wing arrives: meters from its flagship towards the enemy, and how far apart the wings are. */
-const ARRIVAL = { ahead: 300, spread: 700 }
+/** Where fresh ships come out: meters before the front, and how far apart the wings are. */
+const ARRIVAL = { short: 620, spread: 260 }
 /** Meters around the middle in which the battle is on when a pilot arrives. */
-const MELEE = 800
+const SPRAWL = 430
+/** No enemy is closer than this many meters when a pilot comes in. */
+const WELCOME = 900
 /** Somebody always flies beside the pilots when they come in. */
-const ESCORT: Berth = { ahead: 260, right: -130, up: 10 }
+const ESCORT: Berth = { ahead: 230, right: -120, up: 14 }
 /** Seconds in which one ship of a beaten fleet after another jumps away. */
 const RETREAT_SECONDS = 2.6
-
-const isHeavy = (kind: string): boolean => Object.values(FLEETS).some(({ heavy }) => heavy === kind)
 
 /** Fills the place with both fleets if there is a war, which has been going on for a while when the first pilot comes in. */
 export function openBattle(world: World, events: WorldEvent[]): void {
@@ -55,29 +45,27 @@ export function openBattle(world: World, events: WorldEvent[]): void {
     left: WAR.clashSeconds,
     scores: side === 'vela' ? { vela: ours, mara: theirs } : { vela: theirs, mara: ours },
     reserves: { vela: WAR.reserveSeconds, mara: WAR.reserveSeconds },
-    salvoIn: 7,
+    salvoIn: 3,
+    order: null,
+    lastOrder: null,
+    nextOrder: WAR.orders.first,
   }
   const enemy = enemyOf(side)
-  const [here, there] = [berth(world, BERTHS.ours), berth(world, BERTHS.theirs)]
+  const [here, there] = [mooringOf(world, side), mooringOf(world, enemy)]
   moor(world, side, here, there)
   moor(world, enemy, there, here)
-  const middle = middleOf(world)
+  const middle = berth(world, MELEE)
   for (const faction of [side, enemy]) {
     const { frigates, heavies } = fleetOf(world.war, faction)
     const wings: Wing[] = Array.from({ length: heavies }, () => ['heavy', 'frigate'])
-    for (let i = heavies; i < frigates; i += 2) wings.push(['frigate', 'frigate'])
+    for (let i = heavies; i < frigates; i += 2) wings.push(i + 1 < frigates ? ['frigate', 'frigate'] : ['frigate'])
     for (const [i, wing] of wings.entries()) {
       const offset = randomDirection(world)
-      const position = faction === side && i === heavies ? berth(world, ESCORT) : add(middle, vec3(offset.x * MELEE, offset.y * MELEE * 0.35, offset.z * MELEE))
+      const scattered = add(middle, vec3(offset.x * SPRAWL, offset.y * SPRAWL * 0.4, offset.z * SPRAWL))
+      const position = faction === side ? (i === heavies ? berth(world, ESCORT) : scattered) : keepAway(world, scattered)
       sendWing(world, faction, wing, position, events)
     }
   }
-}
-
-function berth(world: World, { ahead, right, up }: Berth): Vec3 {
-  const { position, heading } = PLACES[world.place].arrival
-  const forward = normalize(vec3(heading.x, 0, heading.z))
-  return add(addScaled(addScaled(position, forward, ahead), cross(forward, UP), right), scale(UP, up))
 }
 
 function moor(world: World, faction: Faction, position: Vec3, enemy: Vec3): void {
@@ -87,40 +75,36 @@ function moor(world: World, faction: Faction, position: Vec3, enemy: Vec3): void
   addGiant(world, { kind, faction, position, heading: addScaled(flat(enemy), flat(pilots), STANCE[kind]), level: strengthOf(world) })
 }
 
-/** Fleets are as strong as the pilots who fight with them, so everybody can join on the first day. */
-const strengthOf = (world: World): number => Math.max(2, ...world.ships.filter((ship) => ship.team === 'player').map((ship) => ship.level))
-
 /** How many ships of a side fight at the same time. Once the line of the enemy is broken, few of them still come to help. */
 function fleetOf({ side, stage }: WarState, faction: Faction): { frigates: number; heavies: number } {
   const { frigates, heavies } = WAR.fleets[faction]
-  return stage === 'breach' && faction !== side ? { frigates: Math.ceil(frigates / 2), heavies: 1 } : { frigates, heavies }
-}
-
-const flagshipOf = (world: World, faction: Faction): GiantState | undefined => world.giants.find((giant) => giant.faction === faction)
-
-/** Halfway between the flagships and a little above their decks. */
-function middleOf(world: World): Vec3 {
-  const [here, there] = [berth(world, BERTHS.ours), berth(world, BERTHS.theirs)]
-  return vec3(mix(here.x, there.x, 0.5), mix(here.y, there.y, 0.5) + 160, mix(here.z, there.z, 0.5))
+  if (faction === side) return { frigates, heavies }
+  return stage === 'breach' ? { frigates: Math.ceil(frigates / 2), heavies: 1 } : { frigates: frigates + WAR.outnumbered, heavies }
 }
 
 /** A few ships that fly together, the leader first. */
 type Wing = ('frigate' | 'heavy')[]
 
+/** Pilots get a moment to look around before anybody shoots at them. */
+function keepAway(world: World, position: Vec3): Vec3 {
+  const { arrival } = PLACES[world.place]
+  const way = sub(position, arrival.position)
+  const gap = lengthOf(way)
+  return gap < WELCOME ? addScaled(arrival.position, gap > 0 ? normalize(way) : normalize(arrival.heading), WELCOME) : position
+}
+
 /** Without `arrivesIn` they have been in the middle of it all along. */
 function sendWing(world: World, faction: Faction, wing: Wing, position: Vec3, events: WorldEvent[], arrivesIn?: number): void {
-  const post = middleOf(world)
+  const post = frontOf(world)
   const crew = wing.map((size): WarshipKind => FLEETS[faction][size])
   addSquad(world, { crew, post, team: 'navy', faction, level: strengthOf(world), position, heading: sub(post, position), arrivesIn }, events)
 }
 
-/** Fresh ships jump in above the bow of their flagship. */
+/** Fresh ships come out right where the fight is, on their side of it. */
 function sendReserves(world: World, faction: Faction, wing: Wing, events: WorldEvent[]): void {
-  const flagship = flagshipOf(world, faction)
-  if (!flagship) return
+  if (!flagshipOf(world, faction)) return
   const { x, y, z } = randomDirection(world)
-  const bow = addScaled(flagship.position, normalize(sub(middleOf(world), flagship.position)), ARRIVAL.ahead)
-  sendWing(world, faction, wing, add(bow, vec3(x * ARRIVAL.spread, 180 + Math.abs(y) * ARRIVAL.spread * 0.5, z * ARRIVAL.spread)), events, 0)
+  sendWing(world, faction, wing, add(approachTo(world, faction, ARRIVAL.short), vec3(x * ARRIVAL.spread, y * ARRIVAL.spread * 0.5, z * ARRIVAL.spread)), events, 0)
 }
 
 /** Call with everything that happened in the step. */
@@ -134,6 +118,7 @@ export function stepBattle(world: World, dt: number, events: WorldEvent[]): void
       for (const event of events) if (event.type === 'shipDestroyed') keepScore(world, war, event)
       callReserves(world, war, dt, events)
       fireSalvos(world, war, dt, events)
+      stepOrders(world, war, dt, events)
       judge(world, war, events)
       break
     case 'breach':
@@ -178,6 +163,7 @@ function judge(world: World, war: WarState, events: WorldEvent[]): void {
 
 function enterStage(war: WarState, stage: WarStage, left: number, events: WorldEvent[]): void {
   Object.assign(war, { stage, age: 0, left })
+  dropOrder(war)
   events.push({ type: 'warStage', stage, side: war.side })
 }
 

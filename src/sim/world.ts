@@ -4,8 +4,9 @@ import { stepWeapons, stepProjectiles } from './combat.ts'
 import { resolveCollisions } from './collisions.ts'
 import { PLAYER_RESPAWN_SECONDS } from './config.ts'
 import { settleDrops, stepDrops } from './drops.ts'
+import { stepDocking } from './hub.ts'
+import { createChance, isCaught, settleBounty, signalSpot, stepChance } from './encounters/index.ts'
 import { provokeFighters, thinkFighter } from './fighters.ts'
-import { gatherRocks } from './fields.ts'
 import { idleInput, stepFlight, stepReserves } from './flight.ts'
 import { addGiantAround, followGiants, stepGiants, thinkTurret } from './giants.ts'
 import { skimPlanet, stepHeat } from './hazards.ts'
@@ -20,6 +21,7 @@ import { isGateLit } from './quests.ts'
 import { addRaid, stepRaid, thinkFeather } from './raid.ts'
 import { stepAttacks } from './raid-attacks.ts'
 import { random, randomBetween } from './random.ts'
+import { chargeRush, isRushing, requestRush, stepRush } from './rush.ts'
 import { addShip, createShip, specOf } from './ships.ts'
 import { ranksOf } from './shop.ts'
 import { type Solid, solidsOf } from './solids.ts'
@@ -27,6 +29,8 @@ import { stepEgg } from './spoils.ts'
 import { postGuards, stepSquads } from './squads.ts'
 import { setScene, spillCargo, stepStory } from './story.ts'
 import { stepErrands, thinkTrader } from './traders.ts'
+import { gatherSurroundings, moveSurroundings } from './surroundings.ts'
+import { stepTanks } from './tanks.ts'
 import { openTraffic, stepTraffic } from './traffic.ts'
 import { alignForJump, requestJump, stepJump } from './travel.ts'
 import { enterGate } from './tunnel.ts'
@@ -45,10 +49,17 @@ export function createWorld(seed: number, place: PlaceId = 'harbor'): World {
     randomState: seed | 0,
     nextId: 1,
     place,
+    origin: PLACES[place].position,
+    lastOrigin: PLACES[place].position,
+    haven: PLACES[place].arrival,
+    chance: createChance(),
+    bounty: null,
     ships: [],
     projectiles: [],
     rocks: [],
-    rocksKey: '',
+    flotsam: [],
+    surroundings: '',
+    fuses: [],
     mined: {},
     worn: {},
     drops: [],
@@ -84,7 +95,7 @@ export function addPlayer(world: World, pilot: PilotState = createPilot()): numb
     openTraffic(world, [])
   }
   setScene(world, pilot)
-  gatherRocks(world)
+  gatherSurroundings(world)
   return ship.id
 }
 
@@ -99,9 +110,9 @@ function populate(world: World, events: WorldEvent[]): void {
 }
 
 /** Replaces one place by another around the ships of the players. */
-function enterPlace(world: World, place: PlaceId, events: WorldEvent[]): void {
+function enterPlace(world: World, place: PlaceId, events: WorldEvent[], origin = PLACES[place].position): void {
   settleDrops(world, events)
-  world.place = place
+  Object.assign(world, { place, origin, lastOrigin: origin, haven: PLACES[place].arrival, bounty: null })
   world.ships = world.ships.filter((ship) => ship.team === 'player')
   world.projectiles = []
   world.giants = []
@@ -110,7 +121,9 @@ function enterPlace(world: World, place: PlaceId, events: WorldEvent[]): void {
   world.brains = {}
   world.errands = {}
   world.rocks = []
-  world.rocksKey = ''
+  world.flotsam = []
+  world.surroundings = ''
+  world.fuses = []
   populate(world, events)
   openTraffic(world, events)
   for (const pilot of Object.values(world.pilots)) setScene(world, pilot)
@@ -123,7 +136,8 @@ function enterPlace(world: World, place: PlaceId, events: WorldEvent[]): void {
 export function stepWorld(world: World, inputs: ReadonlyMap<number, PilotInput>, dt = STEP_SECONDS): WorldEvent[] {
   const events: WorldEvent[] = []
   world.time += dt
-  gatherRocks(world)
+  gatherSurroundings(world)
+  moveSurroundings(world)
   stepGiants(world, dt, events)
   stepRaid(world, dt, events)
   const solids = solidsOf(world)
@@ -141,15 +155,26 @@ export function stepWorld(world: World, inputs: ReadonlyMap<number, PilotInput>,
     const input = decide(world, ship, inputs, solids, dt, events)
     ship.sight = input.sight
     if (input.jumpTo) requestJump(world, ship, input.jumpTo, events)
+    if (input.rush) requestRush(ship, events)
     if (ship.jump?.phase === 'under way') {
       stepJump(ship, ship.jump, dt, events, (to) => enterPlace(world, to, events))
       continue
     }
+    if (isRushing(ship)) {
+      stepRush(world, ship, input, dt, events, {
+        enter: (to, origin) => enterPlace(world, to, events, origin),
+        findSpot: (heading) => signalSpot(world, heading),
+        isCaught: () => isCaught(world),
+      })
+      continue
+    }
+    chargeRush(ship, dt, events)
     move(world, ship, alignForJump(ship, input, dt, events), solids, dt, events)
   }
 
   stepProjectiles(world, solids, dt, events)
   resolveCollisions(world, solids, events)
+  stepTanks(world, dt, events)
   followGiants(world, events)
   stepBattle(world, dt, events)
   provokeFighters(world, events)
@@ -160,10 +185,14 @@ export function stepWorld(world: World, inputs: ReadonlyMap<number, PilotInput>,
   stepLoot(world, events)
   stepDrops(world, dt, events)
   for (const ship of world.ships) if (world.pilots[ship.id]) stepStory(world, ship, world.pilots[ship.id], dt, events)
+  stepDocking(world, inputs, events)
   stepRespawns(world, dt, events)
   stepSquads(world, dt, events)
   stepTraffic(world, dt, events)
   stepWanderer(world, dt, events)
+  const pilot = world.ships.find((ship) => ship.team === 'player')
+  settleBounty(world, events)
+  if (pilot) stepChance(world, pilot, dt, events)
   return events
 }
 
@@ -202,7 +231,7 @@ function move(world: World, ship: ShipState, input: PilotInput, solids: readonly
   }
   if (ship.kind === 'phoenix' && dart(world, ship, dt)) return
   stepFlight(ship, spec, input, dt)
-  skimPlanet(world.place, ship)
+  skimPlanet(world, ship)
   if (ship.team === 'player') {
     stepHeat(world, ship, solids, dt, events)
     enterGate(world, ship, dt, events)
@@ -221,8 +250,7 @@ function stepRespawns(world: World, dt: number, events: WorldEvent[]): void {
     }
     ship.respawnIn = Math.max(0, ship.respawnIn - dt)
     if (ship.respawnIn > 0) continue
-    const { arrival } = PLACES[world.place]
-    Object.assign(ship, createShip(ship.id, { ...ship, ...arrival, mount: undefined }))
+    Object.assign(ship, createShip(ship.id, { ...ship, ...world.haven, mount: undefined }))
     events.push({ type: 'shipRespawned', shipId: ship.id })
   }
 }

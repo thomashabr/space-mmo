@@ -1,4 +1,5 @@
 import { idleInput } from '../src/sim/flight.ts'
+import { isGone } from '../src/sim/flotsam/breaking.ts'
 import { vec3 } from '../src/sim/math.ts'
 import { createPilot } from '../src/sim/pilot.ts'
 import { isBroken } from '../src/sim/rocks.ts'
@@ -32,6 +33,7 @@ export function clearTheSky(world) {
 export function emptyWorld(pilot) {
   const { world, id, ship } = enter('harbor', pilot)
   clearTheSky(world)
+  plantFlotsam(world, [])
   ship.position = vec3()
   stepWorld(world, new Map())
   ship.position = vec3()
@@ -41,6 +43,11 @@ export function emptyWorld(pilot) {
 /** Replaces the endless field by a few rocks that stay where the test has put them. */
 export function plantRocks(world, rocks) {
   Object.defineProperty(world, 'rocks', { get: () => rocks.filter((rock) => !isBroken(world, rock)), set: () => {}, configurable: true })
+}
+
+/** The same for everything else that floats around. */
+export function plantFlotsam(world, things) {
+  Object.defineProperty(world, 'flotsam', { get: () => things.filter((one) => !isGone(world, one)), set: () => {}, configurable: true })
 }
 
 export function fly(world, id, input, seconds, onStep = () => {}) {

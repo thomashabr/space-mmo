@@ -42,8 +42,7 @@
 }
 
 .giant__name {
-  font-weight: var(--name-weight);
-  font-stretch: var(--name-stretch);
+  font-weight: 500;
 }
 
 .giant__level {
